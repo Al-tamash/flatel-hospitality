@@ -279,11 +279,11 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
   const groupBlockedReason = groupBranchMix
     ? isAr
       ? "يجب أن تكون الشقق في فرع واحد. اختر فرعاً واحداً أو احجزها على حدة."
-      : "Flats in one combined booking must be at the same branch. Choose one branch, or book them separately."
+      : "Flatels in one combined booking must be at the same branch. Choose one branch, or book them separately."
     : groupUnavailable.length > 0
     ? isAr
       ? "إحدى الشقق غير متاحة في هذه التواريخ. غيّر التواريخ أو الاختيار."
-      : "One of these flats isn't available for your dates. Change the dates or your selection."
+      : "One of these Flatels isn't available for your dates. Change the dates or your selection."
     : null;
 
   const clearDates = () => {
@@ -321,7 +321,11 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
       )}
       aria-labelledby="featured-flats-heading"
     >
-      {/* Ambient Golden Lighting */}
+      {/* Ambient Golden Lighting + Signature Gold Lattice Backdrop */}
+      <div
+        className="absolute inset-0 bg-gold-lattice opacity-[0.14] [mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_95%)]"
+        aria-hidden="true"
+      />
       <div
         className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[450px] bg-ambient-gold-glow pointer-events-none"
         aria-hidden="true"
@@ -345,7 +349,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
                 </>
               ) : (
                 <>
-                  Serviced Flats in <span className="text-gold">Hyderabad</span>
+                  Serviced Flatels in <span className="text-gold">Hyderabad</span>
                 </>
               )}
             </h2>
@@ -420,7 +424,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
           <div className="mb-5 rounded-xl border border-line-strong bg-surface/90 p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-sm sm:text-base font-semibold text-fg">
-                {isAr ? `حجز ${groupCart.length} شقق معاً` : `Book ${groupCart.length} flats together`}
+                {isAr ? `حجز ${groupCart.length} شقق معاً` : `Book ${groupCart.length} Flatels together`}
                 <span className="ms-2 font-normal text-fg-soft">{groupSummary}</span>
               </p>
               {groupEstimate && (
@@ -433,7 +437,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
               )}
             </div>
             <p className="text-xs text-fg-muted">
-              {isAr ? "دفعة واحدة وقسيمة واحدة لجميع الشقق." : "One payment and one voucher for all your flats."}
+              {isAr ? "دفعة واحدة وقسيمة واحدة لجميع الشقق." : "One payment and one voucher for all your Flatels."}
             </p>
             {groupBlockedReason && (
               <p role="alert" className="text-sm text-danger-soft">{groupBlockedReason}</p>
@@ -444,7 +448,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
                   href={groupCheckoutHref}
                   className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-xl bg-gradient-to-r from-gold to-gold-deep text-ink font-bold text-sm shadow-md shadow-gold/25 hover:brightness-105"
                 >
-                  {isAr ? "احجز الشقق معاً" : "Book these flats"}
+                  {isAr ? "احجز الشقق معاً" : "Book these Flatels"}
                   <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                 </Link>
               ) : !groupCheckoutHref ? (
@@ -467,7 +471,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
         {/* Several units requested without a flat-by-flat selection (old links): one at a time */}
         {!groupCart && multiFlat && (
           <p className="mb-5 px-4 py-3 rounded-xl border border-line bg-surface/85 text-sm text-fg-soft">
-            {isAr ? "تحجز أكثر من شقة؟ احجز كل شقة على حدة، أو " : "Booking multiple flats? Book them one by one, or "}
+            {isAr ? "تحجز أكثر من شقة؟ احجز كل شقة على حدة، أو " : "Booking multiple Flatels? Book them one by one, or "}
             <a href={multiFlatWhatsApp} target="_blank" rel="noopener noreferrer" className="text-gold font-semibold hover:underline">
               {isAr ? "راسلنا عبر واتساب وسنحجزها معاً" : "WhatsApp us and we'll hold them together"}
             </a>
@@ -605,7 +609,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
                 ? (isAr ? "تعذر تحميل الوحدات" : "Residences Could Not Be Loaded")
                 : rooms.length === 0
                   ? (isAr ? "لا توجد شقق مدرجة حالياً" : "No Residences Are Listed")
-                  : (isAr ? "لا توجد شقق مطابقة لهذا الاختيار" : "No Flats Match This Selection")}
+                  : (isAr ? "لا توجد شقق مطابقة لهذا الاختيار" : "No Flatels Match This Selection")}
             </h3>
             <p className="text-sm sm:text-base text-fg-soft mt-2 leading-relaxed">
               {inventoryLoadFailed
@@ -614,7 +618,7 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
                   ? (isAr ? "يرجى التحقق لاحقاً من توفر الشقق الفندقية." : "Please check back later for current residence availability.")
                   : filterBranch === "barkas-salala"
                     ? (isAr ? "يتميز فرع باركاس صلالة بشقق ٣ غرف وصالة واسعة. لشقق ١، ٢، و٤ غرف وصالة، تصفح فرع مغل بورا بالقرب من تشارمينار." : "Barkas Salala features spacious 3 BHK residences. For 1, 2, and 4 BHK suites, browse our Moghal Pura branch near Charminar.")
-                    : (isAr ? "يرجى تعديل حجم الشقة أو الفرع المختار لعرض الشقق الفندقية المتاحة." : "Try adjusting your flat size or branch selection to view available serviced apartments.")}
+                    : (isAr ? "يرجى تعديل حجم الشقة أو الفرع المختار لعرض الشقق الفندقية المتاحة." : "Try adjusting your Flatel size or branch selection to view available serviced apartments.")}
             </p>
             {rooms.length > 0 && (
               <div className="mt-5 flex items-center justify-center gap-3">

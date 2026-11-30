@@ -92,6 +92,9 @@ export interface MembershipContent {
     sub: string;
     tierLabel: string;
     nameLabel: string;
+    idDocumentLabel: string;
+    idDocumentPlaceholder: string;
+    dobLabel: string;
     emailLabel: string;
     phoneLabel: string;
     /** Contains `{price}`. */
@@ -222,8 +225,11 @@ const EN: MembershipContent = {
     sub: "Pay once, get your Member ID instantly, and use it on every direct booking for a year.",
     tierLabel: "Your card",
     nameLabel: "Full name",
+    idDocumentLabel: "Passport / Aadhaar number",
+    idDocumentPlaceholder: "Enter Passport or Aadhaar number",
+    dobLabel: "Date of birth",
     emailLabel: "Email",
-    phoneLabel: "Mobile number",
+    phoneLabel: "WhatsApp number",
     consent: "I understand the {price} fee is non-refundable once my Member ID is issued.",
     pay: "Pay {price} & get my Member ID",
     paying: "Opening secure payment…",
@@ -234,7 +240,7 @@ const EN: MembershipContent = {
     copy: "Copy ID",
     copied: "Copied",
     validUntil: "Valid until",
-    browse: "Browse the flats",
+    browse: "Browse the Flatels",
     cancelled: "Payment was cancelled. You have not been charged.",
     gatewayFailed: "The secure payment window could not load. You have not been charged. Please try again.",
     generic: "Something went wrong. You have not been charged unless you see a confirmation.",
@@ -259,7 +265,7 @@ const EN: MembershipContent = {
     },
     {
       q: "How does the discount work?",
-      a: `Golden takes ${GOLDEN.discountPercent}% and Platinum takes ${PLATINUM.discountPercent}% off the flat's nightly price. Long-stay discounts (7+ nights) are not stacked: you always get whichever is higher. Extra-guest fees are charged at the standard rate.`,
+      a: `Golden takes ${GOLDEN.discountPercent}% and Platinum takes ${PLATINUM.discountPercent}% off the Flatel's nightly price. Long-stay discounts (7+ nights) are not stacked: you always get whichever is higher. Extra-guest fees are charged at the standard rate.`,
     },
     {
       q: "How do I use the airport transfer, check-in and welcome kit?",
@@ -374,8 +380,11 @@ const AR: MembershipContent = {
     sub: "ادفع مرة واحدة واحصل فوراً على رقم عضويتك لتستخدمه في كل حجز مباشر طوال عام.",
     tierLabel: "بطاقتك",
     nameLabel: "الاسم الكامل",
+    idDocumentLabel: "رقم جواز السفر / آدهار",
+    idDocumentPlaceholder: "أدخل رقم جواز السفر أو آدهار",
+    dobLabel: "تاريخ الميلاد",
     emailLabel: "البريد الإلكتروني",
-    phoneLabel: "رقم الجوال",
+    phoneLabel: "رقم الواتساب",
     consent: "أدرك أن رسوم {price} غير قابلة للاسترداد بعد إصدار رقم العضوية.",
     pay: "ادفع {price} واحصل على رقم عضويتي",
     paying: "جارٍ فتح نافذة الدفع الآمن…",

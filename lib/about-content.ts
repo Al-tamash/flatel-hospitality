@@ -55,7 +55,7 @@ const EN: AboutContent = {
   companyLine: "Flatel Hospitality Private Limited",
   companySub: "A company registered under the Government of India",
   strip: {
-    mission: "Building Hyderabad's most trusted network of premium furnished flats — the comfort of a flat, the service of a hotel.",
+    mission: "Building Hyderabad's most trusted network of premium furnished Flatels — the comfort of a flat, the service of a hotel.",
     cta: "Read our story",
   },
 };

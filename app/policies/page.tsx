@@ -5,7 +5,7 @@ import {
   ShieldCheck,
   CreditCard,
   Clock,
-  Sparkles,
+  Broom,
   Users,
   FileCheck2,
   Volume2,
@@ -34,7 +34,7 @@ const GUEST_POLICIES: PolicyCard[] = [
     title: "20% Advance Online Policy",
     badge: "Official Payment Term",
     summary:
-      "Lock your flat dates with just a 20% online advance on the stay. The remaining 80% of the stay is settled upon check-in. Any additional services you select are paid in full at booking.",
+      "Lock your Flatel dates with just a 20% online advance on the stay. The remaining 80% of the stay is settled upon check-in. Any additional services you select are paid in full at booking.",
     details: [
       "Pay 20% of the stay online via UPI, Credit/Debit cards, or Net Banking",
       "Additional services (pickup, decoration and similar) are paid in full online at the time of booking",
@@ -74,7 +74,7 @@ const GUEST_POLICIES: PolicyCard[] = [
   },
   {
     id: "housekeeping",
-    icon: Sparkles,
+    icon: Broom,
     title: "Complimentary Alternate-Day Housekeeping",
     badge: "In-Stay Service",
     summary:
@@ -92,9 +92,9 @@ const GUEST_POLICIES: PolicyCard[] = [
     title: "Children & Extra Guest Policy",
     badge: "Occupancy Guidelines",
     summary:
-      "Each flat includes a base number of children; every additional child is ₹300 per night. Extra adult guests beyond base flat capacity are ₹500 per person per night.",
+      "Each Flatel includes a base number of children; every additional child is ₹300 per night. Extra adult guests beyond base Flatel capacity are ₹500 per person per night.",
     details: [
-      "Children (0–12 years): included up to the flat's base allowance (1 BHK 1, 2 BHK 2, 3 BHK 3, 4 BHK 4); additional children ₹300 per child per night. Complimentary baby cot on request",
+      "Children (0–12 years): included up to the Flatel's base allowance (1 BHK 1, 2 BHK 2, 3 BHK 3, 4 BHK 4); additional children ₹300 per child per night. Complimentary baby cot on request",
       "Base occupancy: 1 BHK (2 Adults), 2 BHK (4 Adults), 3 BHK (6 Adults), 4 BHK (8 Adults)",
       "Extra person fee: ₹500 per adult per night beyond base capacity",
       "Extra plush floor mattress, sanitized pillow, and blanket provided for extra guests",
@@ -136,7 +136,7 @@ const GUEST_POLICIES: PolicyCard[] = [
     summary:
       "All apartment interiors are strictly non-smoking for patient health, allergen defense, and fire safety.",
     details: [
-      "Smoking of cigarettes, vapes, and hookah is strictly prohibited inside the flats",
+      "Smoking of cigarettes, vapes, and hookah is strictly prohibited inside the Flatels",
       "Designated outdoor balconies and building ground areas permitted for smoking",
       "Deep-cleaning and ozone sanitization fee of ₹2,500 applies for interior violations",
       "Kitchen gas stoves must be operated responsibly and switched off after cooking",

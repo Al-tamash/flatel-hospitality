@@ -170,7 +170,7 @@ export const MEDICAL_SERVICES: MedicalServiceItem[] = [
     description: "Therapeutic massage equipment for patient attendants and recovery guests to relieve circulation fatigue.",
     pricingType: "FREE",
     tag: "Guest Wellness",
-    iconName: "Sparkles",
+    iconName: "Award",
   },
   {
     id: "med-14",
@@ -260,7 +260,7 @@ export const WEDDING_SERVICES: WeddingServiceItem[] = [
     title: "Bride's Attire Coordination",
     category: "attire_styling",
     description: "Fabric selection, custom zardozi embroidery, master tailoring, and trial coordination for luxury bridal wear (Khada Dupatta, Lehenga, Gowns).",
-    iconName: "Sparkles",
+    iconName: "Award",
   },
   {
     id: "wed-04",

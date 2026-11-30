@@ -5,7 +5,7 @@ import {
   Building2,
   TrendingUp,
   ShieldCheck,
-  Sparkles,
+  Award,
   ArrowRight,
   Send,
   Key,
@@ -107,7 +107,7 @@ export default function ListPropertyPage() {
 
               <div className="border-t border-line pt-6">
                 <div className="w-10 h-10 rounded-xl bg-surface border border-line text-gold flex items-center justify-center mb-4">
-                  <Sparkles className="w-5 h-5" />
+                  <Award className="w-5 h-5" />
                 </div>
                 <h2 className="font-heading text-base font-medium text-fg">
                   Regular Cleaning & Care

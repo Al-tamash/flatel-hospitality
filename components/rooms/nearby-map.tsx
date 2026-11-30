@@ -4,18 +4,29 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { BRANCH_PINS } from "@/lib/map/places";
-import { buildFlagPinHtml, FLAG_PIN_ANCHOR, FLAG_PIN_SIZE } from "@/components/map/map-style";
+import {
+  buildFlagPinHtml,
+  buildPlaceMarkerHtml,
+  FLAG_PIN_ANCHOR,
+  FLAG_PIN_SIZE,
+} from "@/components/map/map-style";
 import { useLeafletMap } from "@/components/map/use-leaflet-map";
+import { BRAND_HEX } from "@/lib/design-tokens";
 
 interface NearbyMapProps {
   branchSlug: string;
   googleMapsUrl?: string;
+  destination?: {
+    name: string;
+    coordinates: [number, number];
+    km?: number;
+  } | null;
 }
 
 const HYDERABAD_CENTER: [number, number] = [17.3378, 78.486];
 
 /** Gold-on-black map centred on a flat's branch, loaded only when scrolled near. */
-export function NearbyMap({ branchSlug, googleMapsUrl }: NearbyMapProps) {
+export function NearbyMap({ branchSlug, googleMapsUrl, destination }: NearbyMapProps) {
   const isAr = usePathname()?.startsWith("/ar");
   const pin = BRANCH_PINS.find((b) => b.slug === branchSlug);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -43,8 +54,42 @@ export function NearbyMap({ branchSlug, googleMapsUrl }: NearbyMapProps) {
     };
   }, [map, L, pin]);
 
+  React.useEffect(() => {
+    if (!map || !L || !pin) return;
+
+    if (!destination) {
+      map.setView(pin.coordinates, 15, { animate: true });
+      return;
+    }
+
+    const destMarker = L.marker(destination.coordinates, {
+      icon: L.divIcon({
+        className: "",
+        html: buildPlaceMarkerHtml("transit"),
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      }),
+      title: destination.name,
+    }).addTo(map);
+
+    const routeLine = L.polyline([pin.coordinates, destination.coordinates], {
+      color: BRAND_HEX.gold,
+      weight: 2.5,
+      dashArray: "6 6",
+      opacity: 0.85,
+    }).addTo(map);
+
+    const bounds = L.latLngBounds([pin.coordinates, destination.coordinates]);
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, animate: true });
+
+    return () => {
+      destMarker.remove();
+      routeLine.remove();
+    };
+  }, [map, L, pin, destination]);
+
   return (
-    <div className="relative h-[240px] lg:h-[320px] rounded-2xl overflow-hidden border border-line bg-canvas">
+    <div className="relative h-[260px] lg:h-[340px] rounded-2xl overflow-hidden border border-line bg-canvas">
       <div
         ref={containerRef}
         className="absolute inset-0 z-0"
@@ -71,7 +116,7 @@ export function NearbyMap({ branchSlug, googleMapsUrl }: NearbyMapProps) {
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-3 start-3 z-20 inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full bg-canvas/90 border border-line-strong hover:border-gold text-xs font-semibold text-fg transition-colors"
+          className="absolute top-3 start-3 z-20 inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-full bg-canvas/90 border border-line-strong hover:border-gold text-xs font-semibold text-fg transition-colors shadow-sm"
         >
           <span>{isAr ? "افتح في خرائط Google" : "Open in Google Maps"}</span>
           <ExternalLink className="w-3.5 h-3.5 text-gold" />

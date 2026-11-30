@@ -345,7 +345,7 @@ export function HospitalDirectoryView() {
                         href={`${basePath}/#flats`}
                         className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all text-center min-h-[44px]"
                       >
-                        <span>{isAr ? "شقق قريبة" : "Nearby Flats"}</span>
+                        <span>{isAr ? "شقق قريبة" : "Nearby Flatels"}</span>
                         <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                       </Link>
                       <a

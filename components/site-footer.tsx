@@ -100,15 +100,9 @@ export function SiteFooter() {
 
       {/* ── Main Footer Area ── */}
       <div className="container-page py-12 lg:py-16 relative">
-        {/* Subtle Moroccan Gold Lattice Watermark Backdrop */}
+        {/* Signature Moroccan Gold Lattice Watermark Backdrop */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.10] [mask-image:radial-gradient(ellipse_at_bottom_left,black_40%,transparent_85%)]"
-          style={{
-            backgroundImage: `url('/images/patterns/flatel-gold-lattice.svg')`,
-            backgroundRepeat: "repeat",
-            backgroundPosition: "center",
-            backgroundSize: "600px auto",
-          }}
+          className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.20] [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_95%)]"
           aria-hidden="true"
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12">

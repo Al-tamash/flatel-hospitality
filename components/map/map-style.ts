@@ -33,20 +33,22 @@ export const GOLD_LABEL_LAYER = {
 export const FLAG_PIN_SIZE: [number, number] = [40, 48];
 export const FLAG_PIN_ANCHOR: [number, number] = [10, 44];
 
-/** Black Flatel flag with a gold "F", gold border and gold pole. Active flags glow gold. */
+/** Black Flatel flag with the gold Flatel monogram logo, gold border and gold pole. Active flags glow gold. */
 export function buildFlagPinHtml({ active, id }: { active: boolean; id: string }): string {
   const glow = active
-    ? "filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gold) 85%, transparent)) drop-shadow(0 4px 10px rgba(0,0,0,0.85)); transform: scale(1.15); transform-origin: 10px 44px;"
+    ? "filter: drop-shadow(0 0 8px color-mix(in srgb, var(--gold) 85%, transparent)) drop-shadow(0 4px 10px rgba(0,0,0,0.85)); transform: scale(1.15); transform-origin: 10px 46px;"
     : "filter: drop-shadow(0 4px 10px rgba(0,0,0,0.85));";
   return `
-    <svg width="40" height="48" viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="${glow}" data-flag="${id}" aria-hidden="true">
-      <circle cx="10" cy="6" r="3.2" fill="var(--gold)"/>
-      <line x1="10" y1="6" x2="10" y2="44" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
-      <ellipse cx="10" cy="45" rx="5" ry="2.2" fill="rgba(0,0,0,0.7)"/>
-      <circle cx="10" cy="44" r="2" fill="var(--gold)"/>
-      <path d="M11 8H36L30 17.5L36 27H11V8Z" fill="var(--canvas)" stroke="var(--gold)" stroke-width="1.2" stroke-linejoin="round"/>
-      <text x="21" y="21.5" font-family="'Cormorant Garamond', Georgia, serif" font-size="13" font-weight="700" fill="var(--gold)" text-anchor="middle">F</text>
-    </svg>
+    <div style="position:relative;width:42px;height:50px;${glow}" data-flag="${id}" aria-hidden="true">
+      <svg width="42" height="50" viewBox="0 0 42 50" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <circle cx="10" cy="6" r="3.2" fill="var(--gold)"/>
+        <line x1="10" y1="6" x2="10" y2="46" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="10" cy="47" rx="5" ry="2.2" fill="rgba(0,0,0,0.7)"/>
+        <circle cx="10" cy="46" r="2" fill="var(--gold)"/>
+        <path d="M11 8H39L33 18.5L39 29H11V8Z" fill="var(--canvas)" stroke="var(--gold)" stroke-width="1.3" stroke-linejoin="round"/>
+      </svg>
+      <img src="/images/flatel-monogram-clean.png" alt="" style="position:absolute;left:13.5px;top:10px;width:17px;height:17px;object-fit:contain;pointer-events:none;" />
+    </div>
   `;
 }
 
@@ -56,6 +58,9 @@ const PLACE_GLYPHS: Record<PlaceCategory, string> = {
   // Dome with minarets
   heritage:
     '<path d="M11 4.5c-2.6 1.6-4 3.6-4 6h8c0-2.4-1.4-4.4-4-6z M6 11.5h10V17H6z M4 8h1.4v9H4z M16.6 8H18v9h-1.4z" fill="var(--gold)"/>',
+  // Transit pin / compass diamond
+  transit:
+    '<path d="M11 4.5L16.5 11 11 17.5 5.5 11 11 4.5z M11 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" fill="var(--gold)"/>',
 };
 
 /** Small dark marker with a gold ring and a category glyph. */

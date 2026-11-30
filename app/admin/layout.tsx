@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   Building2,
   CalendarCheck,
-  Sparkles,
+  ConciergeBell,
   CalendarX,
   BadgeCheck,
   ExternalLink,
@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   {
     label: "Stay Add-On Services",
     href: "/admin/services",
-    icon: Sparkles,
+    icon: ConciergeBell,
   },
   {
     label: "Calendar Blackouts",

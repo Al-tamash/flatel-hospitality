@@ -13,15 +13,10 @@ import {
   CreditCard,
   Building,
   AlertCircle,
-  Sparkles,
+  ConciergeBell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { RoomDetail, FacilityAddon, ALL_MASTER_ADDONS } from "@/lib/mock-rooms";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 import { calculateFlatelPrice } from "@/lib/pricing";
@@ -148,19 +143,42 @@ export function BookingSidebar({
     onChildrenChange?.(newVal);
   };
 
-  // Popover open states
-  const [checkInOpen, setCheckInOpen] = React.useState(false);
+  // Anchored dropdown open states (inline inside the sticky card so they never shake or flip on scroll)
+  const [openDropdown, setOpenDropdown] = React.useState<"checkIn" | "checkOut" | "guests" | null>(null);
+  const checkInOpen = openDropdown === "checkIn";
+  const checkOutOpen = openDropdown === "checkOut";
+  const guestsOpen = openDropdown === "guests";
+  const setCheckInOpen = (open: boolean) => setOpenDropdown(open ? "checkIn" : null);
+  const setCheckOutOpen = (open: boolean) => setOpenDropdown(open ? "checkOut" : null);
+  const setGuestsOpen = (open: boolean) => setOpenDropdown(open ? "guests" : null);
+  const dateGuestGroupRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!openDropdown) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (dateGuestGroupRef.current && !dateGuestGroupRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenDropdown(null);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openDropdown]);
 
   React.useEffect(() => {
     if (!autoOpenCheckIn) return;
     const timer = window.setTimeout(() => {
       document.getElementById("reservation-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      setCheckInOpen(true);
+      setOpenDropdown("checkIn");
     }, 400);
     return () => window.clearTimeout(timer);
   }, [autoOpenCheckIn]);
-  const [checkOutOpen, setCheckOutOpen] = React.useState(false);
-  const [guestsOpen, setGuestsOpen] = React.useState(false);
 
 
   // Night calculation: differenceInCalendarDays (check-out date is never billed as an extra night)
@@ -241,7 +259,7 @@ export function BookingSidebar({
       )}
     >
       <span className="flex items-center gap-1.5 min-w-0">
-        <Sparkles className="w-3.5 h-3.5 text-gold shrink-0" />
+        <ConciergeBell className="w-3.5 h-3.5 text-gold shrink-0" />
         <span className="truncate">{addonSummary.label}</span>
       </span>
     </button>
@@ -341,18 +359,21 @@ export function BookingSidebar({
 
       {/* Date & Guest Form */}
       <form onSubmit={handleProceedToBook} className="mt-5 space-y-3">
+        {/* Date & Guests Controls (anchored popovers inside sticky card — zero scroll shake) */}
+        <div ref={dateGuestGroupRef} className="space-y-3">
         {/* Date Grid */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="relative grid grid-cols-2 gap-2">
           {/* Check-In */}
-          <Popover open={checkInOpen} onOpenChange={setCheckInOpen}>
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  className="flex flex-col items-start justify-center rounded-xl border border-line bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors"
-                  aria-label="Select check-in date"
-                />
-              }
+          <div>
+            <button
+              type="button"
+              onClick={() => setCheckInOpen(!checkInOpen)}
+              aria-expanded={checkInOpen}
+              className={cn(
+                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
+                checkInOpen ? "border-gold" : "border-line"
+              )}
+              aria-label="Select check-in date"
             >
               <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
                 <CalendarIcon className="h-3 w-3 text-gold" /> {currentLocale === "ar" ? "تسجيل الوصول" : "Check-In"}
@@ -360,15 +381,16 @@ export function BookingSidebar({
               <span className="text-xs font-medium text-fg mt-1 truncate w-full">
                 {checkIn ? format(checkIn, "d MMM yyyy") : (currentLocale === "ar" ? "اختر التاريخ" : "Select date")}
               </span>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto p-3 bg-surface border border-line shadow-2xl rounded-2xl z-50 text-fg"
-              align="start"
-            >
-              <div className="pb-2 mb-2 border-b border-line-soft text-xs font-medium text-fg">
-                {currentLocale === "ar" ? "اختر تاريخ تسجيل الوصول" : "Select Check-in Date"}
-              </div>
-              {checkInOpen && (
+            </button>
+            {checkInOpen && (
+              <div
+                role="dialog"
+                aria-label={currentLocale === "ar" ? "اختر تاريخ تسجيل الوصول" : "Select Check-in Date"}
+                className="absolute left-0 top-full mt-2 w-auto max-w-[calc(100vw-2rem)] p-3 bg-surface border border-line shadow-2xl rounded-2xl z-50 text-fg"
+              >
+                <div className="pb-2 mb-2 border-b border-line-soft text-xs font-medium text-fg">
+                  {currentLocale === "ar" ? "اختر تاريخ تسجيل الوصول" : "Select Check-in Date"}
+                </div>
                 <Calendar
                   mode="single"
                   selected={checkIn}
@@ -383,20 +405,21 @@ export function BookingSidebar({
                   disabled={{ before: startOfToday() }}
                   className="rounded-md"
                 />
-              )}
-            </PopoverContent>
-          </Popover>
+              </div>
+            )}
+          </div>
 
           {/* Check-Out */}
-          <Popover open={checkOutOpen} onOpenChange={setCheckOutOpen}>
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  className="flex flex-col items-start justify-center rounded-xl border border-line bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors"
-                  aria-label="Select check-out date"
-                />
-              }
+          <div>
+            <button
+              type="button"
+              onClick={() => setCheckOutOpen(!checkOutOpen)}
+              aria-expanded={checkOutOpen}
+              className={cn(
+                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
+                checkOutOpen ? "border-gold" : "border-line"
+              )}
+              aria-label="Select check-out date"
             >
               <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
                 <CalendarIcon className="h-3 w-3 text-gold" /> {currentLocale === "ar" ? "تسجيل المغادرة" : "Check-Out"}
@@ -404,15 +427,16 @@ export function BookingSidebar({
               <span className="text-xs font-medium text-fg mt-1 truncate w-full">
                 {checkOut ? format(checkOut, "d MMM yyyy") : (currentLocale === "ar" ? "اختر التاريخ" : "Select date")}
               </span>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto p-3 bg-surface border border-line shadow-2xl rounded-2xl z-50 text-fg"
-              align="end"
-            >
-              <div className="pb-2 mb-2 border-b border-line-soft text-xs font-medium text-fg">
-                {currentLocale === "ar" ? "اختر تاريخ تسجيل المغادرة" : "Select Check-out Date"}
-              </div>
-              {checkOutOpen && (
+            </button>
+            {checkOutOpen && (
+              <div
+                role="dialog"
+                aria-label={currentLocale === "ar" ? "اختر تاريخ تسجيل المغادرة" : "Select Check-out Date"}
+                className="absolute right-0 top-full mt-2 w-auto max-w-[calc(100vw-2rem)] p-3 bg-surface border border-line shadow-2xl rounded-2xl z-50 text-fg"
+              >
+                <div className="pb-2 mb-2 border-b border-line-soft text-xs font-medium text-fg">
+                  {currentLocale === "ar" ? "اختر تاريخ تسجيل المغادرة" : "Select Check-out Date"}
+                </div>
                 <Calendar
                   mode="single"
                   selected={checkOut}
@@ -426,21 +450,22 @@ export function BookingSidebar({
                   }}
                   className="rounded-md"
                 />
-              )}
-            </PopoverContent>
-          </Popover>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Guests Selector */}
-        <Popover open={guestsOpen} onOpenChange={setGuestsOpen}>
-          <PopoverTrigger
-            render={
-              <button
-                type="button"
-                className="flex items-center justify-between w-full rounded-xl border border-line bg-surface/80 px-3.5 py-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold transition-colors"
-                aria-label="Select guests"
-              />
-            }
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setGuestsOpen(!guestsOpen)}
+            aria-expanded={guestsOpen}
+            className={cn(
+              "flex items-center justify-between w-full rounded-xl border bg-surface/80 px-3.5 py-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold transition-colors cursor-pointer",
+              guestsOpen ? "border-gold" : "border-line"
+            )}
+            aria-label="Select guests"
           >
             <div>
               <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
@@ -461,10 +486,12 @@ export function BookingSidebar({
                     ? `Up to ${room.maxAdults} adults · up to ${room.maxChildren} kids, extra ₹300/night`
                     : `Up to ${room.maxAdults} adults · extra children ₹300/night`)}
             </span>
-          </PopoverTrigger>
-          <PopoverContent
-            className="w-72 p-4 bg-surface border border-line shadow-2xl rounded-2xl z-50 space-y-4 text-fg"
-            align="start"
+          </button>
+          {guestsOpen && (
+          <div
+            role="dialog"
+            aria-label={currentLocale === "ar" ? "سعة الشقة الفندقية" : "Apartment Occupancy"}
+            className="absolute left-0 right-0 sm:right-auto sm:w-80 top-full mt-2 p-4 bg-surface border border-line shadow-2xl rounded-2xl z-50 space-y-4 text-fg"
           >
             <div className="border-b border-line-soft pb-2">
               <p className="text-xs font-semibold text-fg">
@@ -580,8 +607,10 @@ export function BookingSidebar({
             >
               {currentLocale === "ar" ? "تم" : "Done"}
             </Button>
-          </PopoverContent>
-        </Popover>
+          </div>
+          )}
+        </div>
+        </div>
 
         {/* Capacity Warning */}
         {isOverCapacity && (
@@ -605,7 +634,7 @@ export function BookingSidebar({
         <div className="pt-3 border-t border-line-soft space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-xs uppercase font-sans tracking-[0.14em] text-fg-muted font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-gold" />
+              <ConciergeBell className="w-3.5 h-3.5 text-gold" />
               <span>{currentLocale === "ar" ? "الغرض من الإقامة (اختياري)" : "Stay Purpose (Optional)"}</span>
             </span>
             {selectedPurposeId && selectedPurposeId !== "accommodation_only" && (

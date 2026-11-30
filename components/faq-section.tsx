@@ -38,7 +38,7 @@ const FAQS: FAQItem[] = [
     question: "Are cooking gas, utilities, and kitchen staples included?",
     questionAr: "هل الغاز الطبيعي، الفواتير، ومستلزمات الطبخ مشمولة مجاناً؟",
     answer:
-      "Yes, completely included with zero surcharges! Every flat includes a private modular kitchen with a multi-burner gas stove (piped gas included), double-door refrigerator, RO drinking water purifier, microwave oven, electric kettle, cookware, and starter kitchen staples (tea leaves, sugar, salt, chili powder, and turmeric).",
+      "Yes, completely included with zero surcharges! Every Flatel includes a private modular kitchen with a multi-burner gas stove (piped gas included), double-door refrigerator, RO drinking water purifier, microwave oven, electric kettle, cookware, and starter kitchen staples (tea leaves, sugar, salt, chili powder, and turmeric).",
     answerAr:
       "نعم، مشمولة بالكامل دون أي رسوم إضافية! تحتوي كل شقة على مطبخ مستقل مجهز بموقد غاز متصل بالشبكة، ثلاجة كبيرة ببابين، فلتر تنقية مياه شرب (RO)، فرن ميكروويف، غلاية كهربائية، أواني طهي كاملة، ومستلزمات ضيافة أولية مجانية تشمل الشاي والسكر والملح والتوابل الأساسية.",
   },
@@ -83,7 +83,7 @@ const FAQS: FAQItem[] = [
     question: "Are children allowed, and what is the policy for kids?",
     questionAr: "هل يُسمح باصطحاب الأطفال، وما هي سياستهم؟",
     answer:
-      "Each flat includes children up to its base allowance (1 BHK 1, 2 BHK 2, 3 BHK 3, 4 BHK 4). Every additional child (aged 0–12) is ₹300 per child per night, and extra adults beyond the base bedroom capacity are ₹500 per person per night. All guests count toward the unit's safety capacity. Complimentary infant baby cots are available upon request.",
+      "Each Flatel includes children up to its base allowance (1 BHK 1, 2 BHK 2, 3 BHK 3, 4 BHK 4). Every additional child (aged 0–12) is ₹300 per child per night, and extra adults beyond the base bedroom capacity are ₹500 per person per night. All guests count toward the unit's safety capacity. Complimentary infant baby cots are available upon request.",
     answerAr:
       "تشمل كل شقة عدداً من الأطفال ضمن السعر الأساسي (غرفة وصالة: طفل، غرفتان: طفلان، ٣ غرف: ٣ أطفال، ٤ غرف: ٤ أطفال). ويُحتسب على كل طفل إضافي (٠–١٢ سنة) ٣٠٠ روبية في الليلة، وعلى كل بالغ إضافي بعد السعة الأساسية ٥٠٠ روبية في الليلة. ويُحتسب جميع النزلاء ضمن الطاقة الاستيعابية لأمان الشقة. كما تتوفر أسرّة مخصصة للأطفال الرضع مجاناً عند الطلب.",
   },

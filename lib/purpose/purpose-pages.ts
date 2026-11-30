@@ -23,10 +23,10 @@ export interface PurposePage {
 type Locale = "en" | "ar";
 
 const HERO_IMAGES: Record<PurposeId, string> = {
-  medical: "/images/purposes/purpose-medistay.jpg",
+  medical: "/images/purposes/stay-medistay.jpg",
   wedding: "/images/purposes/purpose-wedding.jpg",
-  family: "/images/purposes/purpose-family.jpg",
-  tourism: "/images/purposes/purpose-wanderer.jpg",
+  family: "/images/purposes/stay-family.jpg",
+  tourism: "/images/purposes/stay-tourism.jpg",
   corporate: "/images/purposes/purpose-corporate.jpg",
 };
 
@@ -76,7 +76,7 @@ function commonFaq(locale: Locale): Array<{ q: string; a: string }> {
 const PAGES: Record<PurposeId, Record<Locale, Omit<PurposePage, "heroImage" | "extraBlock" | "faq"> & { faq: { q: string; a: string } }>> = {
   medical: {
     en: {
-      title: "Medistay — Hospital & Medical Stays",
+      title: "Medistay — Medical Tourism",
       tagline: "Tailored for patient attendants & healthcare visits",
       description:
         "Quiet, hygienic furnished flats for patients and their families, near Hyderabad's major hospitals, with a private kitchen for home-cooked meals.",
@@ -157,8 +157,8 @@ const PAGES: Record<PurposeId, Record<Locale, Omit<PurposePage, "heroImage" | "e
   },
   family: {
     en: {
-      title: "Family & Long Stays",
-      tagline: "Spacious multi-bedroom flats, full kitchens & kids' comforts",
+      title: "Family-Friendly Stays",
+      tagline: "Spacious 2, 3 & 4 BHK flats with complimentary family, infant & kitchen essentials",
       description:
         "Room for the whole family under one roof, with a full kitchen, housekeeping on alternate days and lower nightly rates the longer you stay.",
       points: [
@@ -197,8 +197,8 @@ const PAGES: Record<PurposeId, Record<Locale, Omit<PurposePage, "heroImage" | "e
   },
   tourism: {
     en: {
-      title: "Heritage & Tourism Stays",
-      tagline: "A central base for Old City heritage, shopping & food",
+      title: "Leisure & Tourism Stays",
+      tagline: "A central base for Hyderabad heritage, dining, shopping & excursions",
       description:
         "Stay minutes from Charminar, Laad Bazaar and the Old City's palaces, with free itinerary planning and help getting around.",
       points: [

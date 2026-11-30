@@ -15,9 +15,9 @@ export async function POST(req: NextRequest) {
     if (!body || typeof body !== "object") {
       return NextResponse.json({ success: false, error: "Missing membership details." }, { status: 400 });
     }
-    const { fullName, email, phone, tier } = body as Record<string, unknown>;
+    const { fullName, idDocument, dateOfBirth, email, phone, tier } = body as Record<string, unknown>;
     if (typeof fullName !== "string" || typeof email !== "string" || typeof phone !== "string") {
-      return NextResponse.json({ success: false, error: "Name, email and mobile number are required." }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Name, email and WhatsApp number are required." }, { status: 400 });
     }
     if (!isMembershipTier(tier)) {
       return NextResponse.json({ success: false, error: "Choose the Golden or Platinum card." }, { status: 400 });
@@ -28,11 +28,22 @@ export async function POST(req: NextRequest) {
 
     let orderId: string;
     try {
+      const notes: Record<string, string> = {
+        membershipId: membership.id,
+        kind: "membership",
+        tier: membership.tier,
+      };
+      if (typeof idDocument === "string" && idDocument.trim()) {
+        notes.idDocument = idDocument.trim().slice(0, 64);
+      }
+      if (typeof dateOfBirth === "string" && dateOfBirth.trim()) {
+        notes.dateOfBirth = dateOfBirth.trim().slice(0, 32);
+      }
       const order = await getRazorpayClient().orders.create({
         amount: membership.amountPaise,
         currency: "INR",
         receipt: `MEM-${membership.id.slice(0, 8).toUpperCase()}`,
-        notes: { membershipId: membership.id, kind: "membership", tier: membership.tier },
+        notes,
       });
       orderId = order.id;
       await MembershipService.recordOrder(membership.id, orderId);

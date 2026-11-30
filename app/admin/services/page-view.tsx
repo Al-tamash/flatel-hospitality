@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import {
-  Sparkles,
+  Gift,
   Plus,
   Edit2,
   Trash2,
@@ -265,7 +265,7 @@ export default function AdminServicesPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-serif text-lg font-normal text-fg flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <Gift className="w-4 h-4 text-emerald-400" />
                 <span>Complimentary Inclusions (100% Free)</span>
               </h3>
               <p className="text-xs text-fg-muted mt-0.5">

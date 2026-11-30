@@ -102,7 +102,7 @@ export function RoomGallery({ images, roomTitle, category, branchSlug }: RoomGal
           onScroll={syncEdges}
           onKeyDown={onKeyDown}
           tabIndex={0}
-          className="no-scrollbar flex h-[280px] snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:h-[380px] lg:h-[460px]"
+          className="no-scrollbar flex h-[280px] snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain border-y border-line-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:h-[380px] lg:h-[460px]"
         >
           {/* Slide 1: key amenities over a darkened photo */}
           <div
@@ -110,7 +110,7 @@ export function RoomGallery({ images, roomTitle, category, branchSlug }: RoomGal
             role="group"
             aria-roledescription="slide"
             aria-label={isAr ? "أبرز المرافق" : "Key amenities"}
-            className={cn(slideSize, "relative overflow-hidden rounded-2xl border border-line bg-surface")}
+            className={cn(slideSize, "relative overflow-hidden bg-surface")}
           >
             {backdrop && (
               <SafeImage
@@ -153,7 +153,7 @@ export function RoomGallery({ images, roomTitle, category, branchSlug }: RoomGal
               onClick={() => openAt(i)}
               className={cn(
                 slideSize,
-                "group relative cursor-zoom-in overflow-hidden rounded-2xl border border-line bg-surface focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-gold"
+                "group relative cursor-zoom-in overflow-hidden bg-surface focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-gold"
               )}
             >
               <SafeImage

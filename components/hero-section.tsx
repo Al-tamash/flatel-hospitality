@@ -10,7 +10,6 @@ import { HeroFeaturedCards } from "@/components/hero-featured-cards";
 import { getLocaleFromPath, getDictionary } from "@/lib/i18n";
 import { Starlight } from "@/components/effects/starlight";
 import { cn } from "@/lib/utils";
-import { EASE_OUT, MOTION_OK, gsap, useGSAP } from "@/lib/motion";
 
 interface HeroSectionProps {
   /** Optional custom hero background image URL (e.g. from Cloudflare R2) */
@@ -24,37 +23,26 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
   const isAr = currentLocale === "ar";
   const localePrefix = isAr ? "/ar" : "";
   const heroImageSrc = customImageUrl || "/images/hero-apartment.jpg";
-  const sectionRef = React.useRef<HTMLElement>(null);
-
-  // Entrance: photo settles from a slow zoom, then the headline block and the
-  // booking bar rise in sequence. Vertical-only so LTR and RTL behave the same.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const tl = gsap.timeline({ defaults: { ease: EASE_OUT } });
-        tl.from("[data-hero-bg]", { scale: 1.14, duration: 2.4, ease: "power2.out" }, 0)
-          .from("[data-hero-accent]", { scaleX: 0, transformOrigin: isAr ? "right center" : "left center", duration: 0.6 }, 0.15)
-          .from("[data-hero-item]", { autoAlpha: 0, y: 28, duration: 0.8, stagger: 0.12, clearProps: "transform,opacity,visibility" }, 0.2)
-          .from("[data-hero-search]", { autoAlpha: 0, y: 36, duration: 0.9, clearProps: "transform,opacity,visibility" }, 0.7)
-          .from("[data-hero-cards]", { autoAlpha: 0, y: 32, duration: 0.9, clearProps: "transform,opacity,visibility" }, 0.9);
-      });
-      return () => mm.revert();
-    },
-    { scope: sectionRef, dependencies: [isAr] }
-  );
 
   return (
     <section
-      ref={sectionRef}
       data-motion
       className="relative z-20 w-full bg-canvas overflow-visible select-none"
       aria-label="FLATEL Hospitality — Find Your Place to Stay"
     >
+      {/* Slim Top Promo Code Strip (directly below navbar) */}
+      <div className="w-full border-b border-gold/25 bg-gradient-to-r from-[#16100A] via-[#261B0E] to-[#16100A] px-4 py-2 text-center">
+        <p className="text-[11px] sm:text-xs font-sans font-semibold tracking-[0.14em] uppercase text-gold">
+          {isAr
+            ? "عرض لفترة محدودة: احصل على خصم خاص — استخدم الرمز الترويجي: WELCOME DEAR"
+            : "LIMITED TIME OFFER: GET A SPECIAL DISCOUNT — USE PROMO CODE: WELCOME DEAR"}
+        </p>
+      </div>
+
       {/* ======================================================== */}
       {/* 1. CINEMATIC LUXURY APARTMENT BACKGROUND & OVERLAYS      */}
       {/* ======================================================== */}
-      <div className="relative w-full min-h-[460px] sm:min-h-[560px] lg:min-h-[620px] flex flex-col justify-between">
+      <div className="relative w-full min-h-[460px] sm:min-h-[550px] lg:min-h-[600px] flex flex-col justify-between">
         {/* Background Image Container with deliberate mobile crop */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
           <Image
@@ -115,16 +103,16 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
         {/* ======================================================== */}
         {/* 2. HERO EDITORIAL (Purpose-Built for Mobile & RTL)       */}
         {/* ======================================================== */}
-        <div className="relative z-10 w-full container-page pt-6 sm:pt-14 lg:pt-20 pb-3 sm:pb-8">
+        <div className="relative z-10 w-full container-page pt-8 sm:pt-12 lg:pt-14 pb-3 sm:pb-8">
           <div className={cn("max-w-2xl", isAr ? "text-right" : "text-left")}>
             {/* Luxury Eyebrow Text & Golden Horizontal Accent */}
-            <div data-hero-item className={cn("flex items-center gap-2.5 mb-2.5 sm:mb-4", isAr && "flex-row-reverse justify-end")}>
+            <div data-hero-item className={cn("flex items-center gap-3 mb-3 sm:mb-4", isAr && "flex-row-reverse justify-end")}>
               <div
                 data-hero-accent
-                className="w-8 sm:w-12 h-1 bg-gold rounded-full shadow-xs shrink-0"
+                className="w-8 sm:w-10 h-[2px] bg-gold rounded-full shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-xs sm:text-sm font-sans font-semibold tracking-[0.14em] text-gold uppercase">
+              <span className="text-[11px] sm:text-xs font-sans font-semibold tracking-[0.18em] text-gold uppercase">
                 {dict.home.heroBadge}
               </span>
             </div>
@@ -164,10 +152,45 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
       </div>
 
       {/* ======================================================== */}
-      {/* 3. UNDER THE HERO: 4 PURPOSE CARDS                      */}
+      {/* 3. WHY FLATEL? + 3 STAY PURPOSE CARDS                    */}
       {/* ======================================================== */}
-      <div data-hero-cards className="relative z-20 w-full container-page pt-6 sm:pt-8 pb-8">
-        <HeroFeaturedCards />
+      <div className="relative w-full overflow-hidden">
+        <div
+          className="absolute inset-0 bg-gold-lattice opacity-[0.15] [mask-image:linear-gradient(to_bottom,transparent_0%,black_20%,black_85%,transparent_100%)]"
+          aria-hidden="true"
+        />
+        <div data-hero-cards className="relative z-20 w-full container-page pt-10 sm:pt-12 pb-8 space-y-7 sm:space-y-8">
+          {/* WHY FLATEL? Header */}
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <div className="flex items-center justify-center gap-4">
+              <span className="h-px flex-1 max-w-[260px] bg-gradient-to-r from-transparent to-gold/45" aria-hidden="true" />
+              <span className="text-xs font-sans font-semibold tracking-[0.2em] uppercase text-fg-soft">
+                {isAr ? "لماذا فلاتيل؟" : "WHY FLATEL?"}
+              </span>
+              <span className="h-px flex-1 max-w-[260px] bg-gradient-to-l from-transparent to-gold/45" aria-hidden="true" />
+            </div>
+            <h2 className="font-heading heading-section text-gold">
+              {isAr ? (
+                <>
+                  عناوين مختلفة. معيار واحد{" "}
+                  <span className="text-fg">لا يقبل المساومة.</span>
+                </>
+              ) : (
+                <>
+                  Different Addresses. One{" "}
+                  <span className="text-fg">Uncompromised</span> Standard.
+                </>
+              )}
+            </h2>
+            <p className="text-sm sm:text-base text-fg-soft font-sans leading-relaxed max-w-2xl mx-auto">
+              {isAr
+                ? "مصممة لاحتياجاتك الحقيقية ومقدمة بعناية متواصلة — لتشعر في كل إقامة بالهدوء والموثوقية والراحة في جميع فروعنا."
+                : "Designed for real needs and delivered with consistent care—so every stay feels calm, reliable, and seamless across every branch."}
+            </p>
+          </div>
+
+          <HeroFeaturedCards />
+        </div>
       </div>
     </section>
   );

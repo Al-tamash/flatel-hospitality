@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
-  Sparkles,
+  ConciergeBell,
   Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -706,7 +706,7 @@ export function FlatOccupancyModal({
             {/* Left / Center Summary Badge */}
             <div className="flex items-center justify-between w-full sm:w-auto gap-3">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gold/12 border border-gold/40 text-fg">
-                <Sparkles className="w-3.5 h-3.5 text-gold" />
+                <ConciergeBell className="w-3.5 h-3.5 text-gold" />
                 <span className="text-xs sm:text-sm font-medium tracking-wide">
                   {isAr ? "المحدد: " : "Confirmed: "}
                   <strong className="text-gold font-bold">

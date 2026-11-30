@@ -3,7 +3,36 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BedDouble, Check, ChevronDown, Landmark, MapPin, Plus, Stethoscope, Users } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Baby,
+  BedDouble,
+  Car,
+  Check,
+  ChevronDown,
+  Compass,
+  HeartPulse,
+  Home,
+  Landmark,
+  Map,
+  MapPin,
+  PhoneCall,
+  Plus,
+  Shirt,
+  ShoppingBag,
+  Stethoscope,
+  Ticket,
+  Tv,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  getServiceFramework,
+  type FrameworkIconKey,
+  type ServiceBadge,
+} from "@/lib/purpose/service-framework";
 import { cn } from "@/lib/utils";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 import type { RoomDetail } from "@/lib/mock-rooms";
@@ -39,10 +68,50 @@ function flatImage(room: RoomDetail): string {
   return room.gallery?.find((g) => g.url)?.url || `/images/flats/flat-${room.slug}-luxury.jpg`;
 }
 
+const FRAMEWORK_ICONS: Record<FrameworkIconKey, LucideIcon> = {
+  home: Home,
+  baby: Baby,
+  shirt: Shirt,
+  utensils: UtensilsCrossed,
+  tv: Tv,
+  activity: Activity,
+  bed: BedDouble,
+  phone: PhoneCall,
+  heart: HeartPulse,
+  car: Car,
+  map: Map,
+  shopping: ShoppingBag,
+  compass: Compass,
+  ticket: Ticket,
+};
+
+function ServiceBadgePill({ badge }: { badge: ServiceBadge }) {
+  if (badge === "FREE") {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
+        Free
+      </span>
+    );
+  }
+  if (badge === "FREE COORDINATION") {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-300 border border-emerald-400/30">
+        Free Coordination
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-gold/15 text-gold border border-gold/40">
+      Paid
+    </span>
+  );
+}
+
 export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps) {
   const isAr = locale === "ar";
   const prefix = isAr ? "/ar" : "";
   const page = getPurposePage(purpose, locale);
+  const framework = getServiceFramework(purpose);
   const { free, paid } = getPurposeServices(purpose);
   const flats = recommendFlats(purpose, rooms).map((room) => getLocalizedRoom(room, locale));
   const firstFlat = flats[0];
@@ -91,7 +160,7 @@ export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps
   const extraBlock = (() => {
     switch (page.extraBlock) {
       case "hospitals":
-        return placesBlock("hospital", isAr ? "مستشفيات قريبة" : "Hospitals near our flats", Stethoscope);
+        return placesBlock("hospital", isAr ? "مستشفيات قريبة" : "Hospitals near our Flatels", Stethoscope);
       case "heritage":
         return placesBlock("heritage", isAr ? "معالم تراثية قريبة" : "Heritage & shopping nearby", Landmark);
       case "wedding": {
@@ -177,7 +246,12 @@ export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps
         </div>
       </section>
 
-      <div className="container-page py-14 sm:py-20 space-y-16 sm:space-y-20">
+      <div className="relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.13] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 container-page py-14 sm:py-20 space-y-16 sm:space-y-20">
         {/* 2. Who it's for */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           <div className="space-y-3">
@@ -194,54 +268,153 @@ export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps
           </ul>
         </section>
 
-        {/* 3 + 4. Free services and paid add-ons */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="border-t border-line pt-6 space-y-4">
-            <h2 className="font-heading heading-sub">{isAr ? "مشمول مجاناً" : "Included free"}</h2>
-            <ul className="space-y-2.5">
-              {free.map((service) => (
-                <li key={service.name} className="flex items-start gap-2.5 text-sm text-fg">
-                  <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                  <span>
-                    {(isAr && ARABIC_COMPLIMENTARY_NAMES[service.name]) || service.name}
-                    {service.disclaimer && (
-                      <span className="block text-xs text-fg-muted mt-0.5">{getServiceDisclaimer(service, locale)}</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="border-t border-line pt-6 space-y-4">
-            <h2 className="font-heading heading-sub">{isAr ? "خدمات إضافية مدفوعة" : "Paid add-ons"}</h2>
-            <ul className="divide-y divide-line-soft">
-              {paid.map((addon) => (
-                <li key={addon.id} className="flex items-start justify-between gap-4 py-2.5 text-sm">
-                  <span className="flex items-start gap-2.5 text-fg">
-                    <Plus className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                    <span>{(isAr && ARABIC_ADDONS_TRANSLATION[addon.id]) || addon.name}</span>
-                  </span>
-                  <span className="font-semibold text-gold tabular-nums shrink-0">
-                    {priceLabel(addon.price, addon.type === "per_night" || addon.pricingType === "per_night")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-fg-muted">
-              {isAr ? "تختار الخدمات الإضافية أثناء حجز شقتك." : "Choose add-ons while booking your flat."}
-            </p>
-          </div>
-        </section>
+        {/* 3 + 4. Service Framework Blueprint (3-Phase PDF) or Legacy Free/Paid list */}
+        {framework ? (
+          <section className="space-y-8" aria-labelledby="service-framework-heading">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+              <div className="space-y-1.5">
+                <span className={eyebrow}>
+                  {isAr ? "إطار خدمات فلاتيل للضيافة" : `Flatel Hospitality Service Framework · Section ${framework.phaseCode}`}
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 id="service-framework-heading" className={sectionTitle}>
+                    {framework.title}
+                  </h2>
+                  {framework.overallBadge && (
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/40">
+                      {framework.overallBadge}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-fg-soft max-w-2xl">{framework.subtitle}</p>
+              </div>
+            </div>
+
+            {/* 5 Category Quick-Jump Row (matches PDF Blueprint 1–5) */}
+            <nav aria-label="Service categories" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {framework.categories.map((cat) => {
+                const Icon = FRAMEWORK_ICONS[cat.icon];
+                return (
+                  <a
+                    key={cat.number}
+                    href={`#framework-cat-${cat.number}`}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface/85 px-3.5 py-3 hover:border-gold transition-colors"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-gold/10 text-gold">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[11px] font-mono font-semibold text-gold">0{cat.number}</span>
+                      <span className="block text-xs sm:text-sm font-medium text-fg truncate">{cat.shortLabel}</span>
+                    </div>
+                  </a>
+                );
+              })}
+            </nav>
+
+            {/* Detailed 5-Category Service Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {framework.categories.map((cat) => {
+                const Icon = FRAMEWORK_ICONS[cat.icon];
+                return (
+                  <article
+                    key={cat.number}
+                    id={`framework-cat-${cat.number}`}
+                    className="rounded-2xl border border-line bg-surface/80 p-5 sm:p-6 space-y-4 scroll-mt-28"
+                  >
+                    <div className="flex items-start justify-between gap-3 border-b border-line-soft pb-3.5">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-gold/10 text-gold mt-0.5">
+                          <Icon className="w-5 h-5" />
+                        </span>
+                        <div>
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-gold">
+                            0{cat.number} · {cat.shortLabel}
+                          </span>
+                          <h3 className="font-heading text-xl sm:text-2xl text-fg leading-snug">{cat.title}</h3>
+                        </div>
+                      </div>
+                      {cat.categoryBadges && cat.categoryBadges.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 shrink-0 pt-1">
+                          {cat.categoryBadges.map((b) => (
+                            <ServiceBadgePill key={b} badge={b} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <ol className="space-y-3.5">
+                      {cat.items.map((item, idx) => (
+                        <li key={item.name} className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-raised border border-line text-[11px] font-mono font-semibold text-gold">
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold text-fg">{item.name}</p>
+                              {item.badges?.map((b) => (
+                                <ServiceBadgePill key={b} badge={b} />
+                              ))}
+                            </div>
+                            <p className="mt-0.5 text-xs sm:text-sm text-fg-soft leading-relaxed">{item.description}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="border-t border-line pt-6 space-y-4">
+              <h2 className="font-heading heading-sub">{isAr ? "مشمول مجاناً" : "Included free"}</h2>
+              <ul className="space-y-2.5">
+                {free.map((service) => (
+                  <li key={service.name} className="flex items-start gap-2.5 text-sm text-fg">
+                    <Check className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                    <span>
+                      {(isAr && ARABIC_COMPLIMENTARY_NAMES[service.name]) || service.name}
+                      {service.disclaimer && (
+                        <span className="block text-xs text-fg-muted mt-0.5">{getServiceDisclaimer(service, locale)}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="border-t border-line pt-6 space-y-4">
+              <h2 className="font-heading heading-sub">{isAr ? "خدمات إضافية مدفوعة" : "Paid add-ons"}</h2>
+              <ul className="divide-y divide-line-soft">
+                {paid.map((addon) => (
+                  <li key={addon.id} className="flex items-start justify-between gap-4 py-2.5 text-sm">
+                    <span className="flex items-start gap-2.5 text-fg">
+                      <Plus className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                      <span>{(isAr && ARABIC_ADDONS_TRANSLATION[addon.id]) || addon.name}</span>
+                    </span>
+                    <span className="font-semibold text-gold tabular-nums shrink-0">
+                      {priceLabel(addon.price, addon.type === "per_night" || addon.pricingType === "per_night")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-fg-muted">
+                {isAr ? "تختار الخدمات الإضافية أثناء حجز شقتك." : "Choose add-ons while booking your Flatel."}
+              </p>
+            </div>
+          </section>
+        )}
 
         {/* 5. Recommended flats */}
         <section className="space-y-6">
           <div className="flex items-end justify-between gap-4 flex-wrap">
-            <h2 className={sectionTitle}>{isAr ? "شقق مناسبة لك" : "Flats that suit this stay"}</h2>
+            <h2 className={sectionTitle}>{isAr ? "شقق مناسبة لك" : "Flatels that suit this stay"}</h2>
             <Link
               href={`${prefix}/properties?purpose=${purpose}`}
               className="text-sm font-semibold text-gold hover:text-fg inline-flex items-center gap-1.5"
             >
-              <span>{isAr ? "عرض كل الشقق" : "See all flats"}</span>
+              <span>{isAr ? "عرض كل الشقق" : "See all Flatels"}</span>
               <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </Link>
           </div>
@@ -322,7 +495,7 @@ export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps
                 "w-full inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink text-sm font-bold transition-all"
               )}
             >
-              <span>{isAr ? "احجز الآن" : "Choose your flat"}</span>
+              <span>{isAr ? "احجز الآن" : "Choose your Flatel"}</span>
               <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             </Link>
             <a
@@ -336,6 +509,7 @@ export function PurposePageView({ purpose, locale, rooms }: PurposePageViewProps
             </a>
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

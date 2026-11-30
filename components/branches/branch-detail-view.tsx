@@ -12,23 +12,17 @@ import {
 } from "date-fns";
 import {
   MapPin,
-  ExternalLink,
   ChevronRight,
   Users,
   BedDouble,
   CheckCircle2,
   Share2,
-  Car,
-  Tv,
-  UtensilsCrossed,
-  ShieldCheck,
   CheckCheck,
   Building2,
   Clock,
-  Sparkles,
+  ConciergeBell,
   ArrowRight,
   ChevronDown,
-  Navigation,
 } from "lucide-react";
 import { BranchItem } from "@/lib/constants";
 import { RoomDetail } from "@/lib/mock-rooms";
@@ -36,6 +30,13 @@ import { getBranchProfile } from "@/lib/branch-data";
 import { ARABIC_BRANCH_OVERLAYS } from "@/components/branch-hub";
 import { PhotoCarousel } from "@/components/media/photo-carousel";
 import { useFloatingOffset } from "@/components/floating-contact";
+import { AmenitiesShowcase } from "@/components/shared/amenities-showcase";
+import { NearbyDistanceFinder } from "@/components/shared/nearby-distance-finder";
+import { HotelPoliciesSection } from "@/components/shared/hotel-policies-section";
+import {
+  RatingBadgePill,
+  RatingsReviewsSection,
+} from "@/components/shared/ratings-reviews-section";
 
 interface BranchDetailViewProps {
   branch: BranchItem;
@@ -53,8 +54,6 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
   const branchBadge = branchOverlay?.badge || profile.badge;
   const branchAddress = branchOverlay?.verifiedAddress || branchOverlay?.address || branch.address;
   const branchDescription = branchOverlay?.description || profile.description;
-  const branchTagline = branchOverlay?.tagline || profile.tagline;
-  const branchLandmarks = branchOverlay?.landmarks || profile.landmarks;
 
   // Selected flat state (defaults to first available property)
   const [selectedRoomSlug, setSelectedRoomSlug] = React.useState<string>(
@@ -239,6 +238,7 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
                 <h1 className="font-heading text-fg heading-page">
                   {isAr ? `شقق فندقية مجهزة — ${branchDisplayName}` : `${branch.name} Serviced Residences`}
                 </h1>
+                <RatingBadgePill branchSlug={branch.slug} isAr={isAr} />
               </div>
 
               <div className="mt-2 flex items-center gap-1.5 text-xs sm:text-sm text-fg-soft">
@@ -313,7 +313,7 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
                     </div>
                     <div>
                       <span className="block text-xs font-semibold text-fg">
-                        {isAr ? "شقق فسيحة وواسعة" : "Spacious Flats"}
+                        {isAr ? "شقق فسيحة وواسعة" : "Spacious Flatels"}
                       </span>
                       <span className="block text-xs text-fg-soft mt-0.5">
                         {isAr ? "مثالية للعائلات والمجموعات" : "Ideal for families & groups"}
@@ -351,7 +351,7 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
 
                   <div className="w-[65vw] sm:w-auto shrink-0 snap-start flex items-start gap-2.5 py-1">
                     <div className="w-8 h-8 rounded-lg bg-surface border border-line-soft flex items-center justify-center text-gold shrink-0">
-                      <Sparkles className="w-4 h-4" />
+                      <ConciergeBell className="w-4 h-4" />
                     </div>
                     <div>
                       <span className="block text-xs font-semibold text-fg">
@@ -726,247 +726,61 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
 
           {/* Mobile Swipe Hint */}
           <div className="md:hidden flex items-center justify-center gap-1.5 pt-2 text-xs text-fg-soft/60">
-            <span>{isAr ? "← اسحب لاستعراض كافة الشقق →" : "← Swipe to explore all flats →"}</span>
+            <span>{isAr ? "← اسحب لاستعراض كافة الشقق →" : "← Swipe to explore all Flatels →"}</span>
           </div>
         </div>
       </section>
 
       {/* ======================================================== */}
-      {/* 6. AMENITIES (Compact 4x2 Grid, Clean & Restrained)       */}
+      {/* 6. AMENITIES (Clean Icons + Show More / Show Less)       */}
       {/* ======================================================== */}
       <section className="w-full py-12 sm:py-16 border-t border-line-soft">
         <div className="container-page">
-          <div className="mb-6 sm:mb-8">
-            <span className="text-xs font-semibold tracking-wider uppercase text-gold block">
-              {isAr ? "المزايا والتجهيزات" : "Amenities"}
-            </span>
-            <h2 className="font-heading text-fg mt-1 heading-section">
-              {isAr ? "مجهزة بعناية فائقة لإقامة مريحة وممتعة" : "Thoughtfully equipped for a comfortable stay"}
-            </h2>
-          </div>
-
-          <div data-stagger className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Tv className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "صالة جلوس واسعة" : "Living Area"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "أريكة مريحة، تلفزيون ذكي، واي فاي" : "Sofa, TV, Wi-Fi"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <UtensilsCrossed className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "مطبخ وتناول طعام" : "Kitchen & Dining"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "ثلاجة، مايكروويف، موقد غاز" : "Refrigerator, Microwave"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "تكييف هواء مركزي" : "Air Conditioning"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "في جميع غرف النوم" : "In all bedrooms"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "تنظيف فندقي دوري" : "Housekeeping"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "تنظيف منتظم وتعقيم شامل" : "Regular cleaning service"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Car className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "مواقف سيارات خاصة" : "Parking"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "مواقف سيارات مؤمنة" : "On-site parking"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <ShieldCheck className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "أمن وحراسة ٢٤/٧" : "Security"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "حراسة مدار الساعة وكاميرات مراقبة" : "24/7 security"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Building2 className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "مصعد كهربائي" : "Lift Access"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "مصعد حديث ومدخل ميسر" : "Elevator & ramp entry"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 py-3 border-t border-line-soft">
-              <Users className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <div>
-                <span className="block text-xs font-semibold text-fg">
-                  {isAr ? "مناسبة للعائلات" : "Family Friendly"}
-                </span>
-                <span className="block text-xs text-fg-soft mt-0.5">
-                  {isAr ? "بيئة آمنة وهادئة تماماً" : "Safe & peaceful setting"}
-                </span>
-              </div>
-            </div>
-          </div>
+          <AmenitiesShowcase
+            isAr={isAr}
+            title={
+              isAr
+                ? "مجهزة بعناية فائقة لإقامة مريحة وممتعة"
+                : "Thoughtfully equipped for a comfortable stay"
+            }
+            subtitle={
+              isAr
+                ? "جميع التجهيزات مشمولة مجاناً في إقامتك."
+                : "All amenities are included at no extra charge."
+            }
+          />
         </div>
       </section>
 
       {/* ======================================================== */}
-      {/* 8. LOCATION & NEARBY LANDMARKS (Dynamic from Profile)    */}
+      {/* 8. LOCATION, FIND DISTANCE & NEARBY LANDMARKS            */}
       {/* ======================================================== */}
       <section className="w-full py-12 sm:py-16 border-t border-line-soft">
         <div className="container-page">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Info */}
-            <div className="lg:col-span-5 space-y-4">
-              <div>
-                <span className="text-xs font-semibold tracking-wider uppercase text-gold block">
-                  {isAr ? "الموقع الجغرافي" : "Location"}
-                </span>
-                <h2 className="font-heading text-fg mt-1 heading-section">
-                  {isAr ? "موقع استراتيجي متصل بأهم معالم حيدر أباد" : "Well connected in Hyderabad"}
-                </h2>
-              </div>
-
-              <div className="flex items-start gap-2 text-xs sm:text-sm text-fg-soft">
-                <MapPin className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-                <span>{branchAddress}</span>
-              </div>
-
-              {branch.googleMapsUrl && (
-                <a
-                  href={branch.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-line bg-raised/65 hover:bg-raised text-gold text-xs font-semibold transition-colors shadow-sm"
-                >
-                  <span>{isAr ? "عرض على خرائط Google" : "View on Google Maps"}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-
-            {/* Right: Map Graphic Box & Landmarks */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-              {/* Map Preview Box */}
-              <div className="sm:col-span-7 h-48 rounded-2xl border border-line bg-surface relative overflow-hidden flex flex-col items-center justify-center p-4 text-center shadow-lg">
-                <div className="w-10 h-10 rounded-full bg-gold/20 border border-gold/40 flex items-center justify-center text-gold mb-2">
-                  <Navigation className="w-5 h-5 text-gold" />
-                </div>
-                <span className="font-heading text-sm font-semibold text-fg">
-                  {isAr ? `شقق فندقية مجهزة — ${branchDisplayName}` : `${branch.name} Serviced Residences`}
-                </span>
-                <span className="text-xs text-fg-soft mt-0.5">
-                  {branchTagline}
-                </span>
-              </div>
-
-              {/* Landmarks List */}
-              <div className="sm:col-span-5 space-y-3">
-                <span className="text-xs font-semibold text-fg uppercase tracking-wider block">
-                  {isAr ? "معالم قريبة ومراكز حيوية" : "Nearby landmarks"}
-                </span>
-                <div className="space-y-2 text-xs">
-                  {branchLandmarks.map((lm, i) => (
-                    <div key={i} className="flex items-center text-fg-soft">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-                        <span className="text-fg">{lm.name}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <NearbyDistanceFinder
+            branchSlug={branch.slug}
+            branchName={isAr ? branchDisplayName : branch.name}
+            googleMapsUrl={branch.googleMapsUrl}
+            isAr={isAr}
+          />
         </div>
       </section>
 
       {/* ======================================================== */}
-      {/* 9. POLICIES (Important Information)                      */}
+      {/* 8B. RATINGS & REVIEWS                                    */}
       {/* ======================================================== */}
       <section className="w-full py-12 sm:py-16 border-t border-line-soft">
         <div className="container-page">
-          <div className="mb-6 sm:mb-8">
-            <span className="text-xs font-semibold tracking-wider uppercase text-gold block">
-              {isAr ? "السياسات والشروط" : "Policies"}
-            </span>
-            <h2 className="font-heading text-fg mt-1 heading-section">
-              {isAr ? "معلومات هامة للإقامة" : "Important information"}
-            </h2>
-          </div>
+          <RatingsReviewsSection branchSlug={branch.slug} isAr={isAr} />
+        </div>
+      </section>
 
-          <div data-stagger className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="space-y-1 border-t border-line-soft pt-4">
-              <span className="block text-xs font-semibold text-fg">
-                {isAr ? "تسجيل الوصول / المغادرة" : "Check-in / Check-out"}
-              </span>
-              <span className="block text-xs text-fg-soft">
-                {isAr ? "١١:٠٠ ص – ١:٠٠ م / ١١:٠٠ ص" : "11:00 AM – 1:00 PM / 11:00 AM"}
-              </span>
-            </div>
-
-            <div className="space-y-1 border-t border-line-soft pt-4">
-              <span className="block text-xs font-semibold text-fg">
-                {isAr ? "عربون حجز ٢٠٪" : "20% Advance Hold"}
-              </span>
-              <span className="block text-xs text-fg-soft">
-                {isAr ? "المتبقي ٨٠٪ عند الوصول" : "Balance 80% on arrival"}
-              </span>
-            </div>
-
-            <div className="space-y-1 border-t border-line-soft pt-4">
-              <span className="block text-xs font-semibold text-fg">
-                {isAr ? "سياسة الإلغاء" : "Cancellation Policy"}
-              </span>
-              <span className="block text-xs text-fg-soft">
-                {isAr ? "إلغاء مجاني حتى ٤٨ ساعة" : "Free up to 48 hours"}
-              </span>
-            </div>
-
-            <div className="space-y-1 border-t border-line-soft pt-4">
-              <span className="block text-xs font-semibold text-fg">
-                {isAr ? "إثبات الهوية" : "Guest Verification"}
-              </span>
-              <span className="block text-xs text-fg-soft">
-                {isAr ? "مطلوب هوية رسمية سارية" : "Valid Govt ID required"}
-              </span>
-            </div>
-          </div>
+      {/* ======================================================== */}
+      {/* 9. HOTEL POLICIES (Important Information)                */}
+      {/* ======================================================== */}
+      <section className="w-full py-12 sm:py-16 border-t border-line-soft">
+        <div className="container-page">
+          <HotelPoliciesSection isAr={isAr} />
         </div>
       </section>
 

@@ -5,7 +5,7 @@ import {
   ShieldCheck,
   CreditCard,
   Clock,
-  Sparkles,
+  Broom,
   CheckCircle2,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -63,7 +63,7 @@ const ARABIC_POLICIES: PolicyCard[] = [
   },
   {
     id: "housekeeping",
-    icon: Sparkles,
+    icon: Broom,
     title: "خدمة تنظيف وتطهير فندقية مجانية",
     badge: "نظافة فندقية",
     summary:

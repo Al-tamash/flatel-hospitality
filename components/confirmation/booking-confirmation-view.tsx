@@ -16,7 +16,7 @@ import {
   Phone,
   Home,
   AlertCircle,
-  Sparkles,
+  Broom,
   Info,
 } from "lucide-react";
 import { BookingRecord } from "@/types/booking";
@@ -347,7 +347,7 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
 
               {/* Housekeeping Badge */}
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-gold/8 border border-line text-gold text-sm font-medium">
-                <Sparkles className="w-4 h-4 shrink-0" />
+                <Broom className="w-4 h-4 shrink-0" />
                 <span>
                   {locale === "ar"
                     ? "خدمة تنظيف دورية مجانية مقدمة يوماً بعد يوم"
@@ -396,7 +396,7 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
                   </span>
                 </div>
                 <div className="flex min-w-0 items-start gap-2 text-fg-muted">
-                  <Sparkles className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                  <Broom className="w-4 h-4 text-gold shrink-0 mt-0.5" />
                   <span className="min-w-0 whitespace-normal leading-snug">
                     {locale === "ar"
                       ? (booking.stayPurpose === "medical"

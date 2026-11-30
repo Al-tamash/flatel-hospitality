@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { format, differenceInDays } from "date-fns";
-import { X, Phone, MessageSquare, ExternalLink, Sparkles } from "lucide-react";
+import { X, Phone, MessageSquare, ExternalLink, CheckCircle2 } from "lucide-react";
 import { WHATSAPP_CONFIG, CONTACT_PHONE, formatPrice, getBranchBySlug } from "@/lib/constants";
 import type { RoomDetail } from "@/lib/mock-rooms";
 import type { BranchFilter } from "./branch-selector";
@@ -213,7 +213,7 @@ export function AvailabilityModal({
           </span>
           {purpose && purpose !== "all" && purposeLabels[purpose] && (
             <span className="px-2.5 py-1 rounded-md bg-gold/15 border border-gold/40 text-gold font-medium flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
+              <CheckCircle2 className="w-3 h-3" />
               <span>{purposeLabels[purpose]}</span>
             </span>
           )}

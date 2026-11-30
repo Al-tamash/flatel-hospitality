@@ -35,25 +35,29 @@ const THEMES: Record<
 export function MembershipCard({
   content,
   className,
+  sheenDelaySeconds,
 }: {
   content: MembershipCardContent;
   className?: string;
+  /** Optional animation delay in seconds so Platinum (0s) and Golden (4.5s) shimmer alternately. */
+  sheenDelaySeconds?: number;
 }) {
   const theme = THEMES[content.tier];
+  const delaySec = sheenDelaySeconds ?? (content.tier === "golden" ? 4.5 : 0);
 
   return (
     <div
       dir="ltr"
-      className={cn("w-full max-w-[440px] [perspective:1200px]", className)}
+      className={cn("w-full max-w-[440px] [perspective:950px]", className)}
       role="img"
       aria-label={`Flatel ${content.cardTier} member card`}
     >
       <div
         className={cn(
-          "group relative aspect-[1.586] w-full overflow-hidden rounded-[5.5%/8.7%] border transition-transform duration-500 motion-safe:hover:[transform:rotateY(-6deg)_rotateX(4deg)]",
+          "group relative aspect-[1.586] w-full overflow-hidden rounded-[5.5%/8.7%] border transition-transform duration-500 ease-out motion-safe:hover:[transform:rotateY(-13deg)_rotateX(7deg)_scale(1.03)] motion-safe:active:[transform:rotateY(-15deg)_rotateX(8deg)_scale(1.01)]",
           theme.frame
         )}
-        style={{ containerType: "inline-size" }}
+        style={{ containerType: "inline-size", transformStyle: "preserve-3d" }}
       >
         {/* Engraved concentric pattern */}
         <div
@@ -61,13 +65,14 @@ export function MembershipCard({
           className={cn("absolute -right-[18%] -top-[40%] h-[130%] aspect-square rounded-full opacity-60", theme.pattern)}
         />
         <div aria-hidden="true" className={cn("absolute inset-0", theme.glow)} />
-        {/* Light sweep */}
+        {/* Alternating light sweep: 9s total cycle = 4.5s interval between Platinum and Golden */}
         <div
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-transparent motion-safe:animate-[card-sheen_5.5s_ease-in-out_infinite]",
+            "pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-transparent motion-safe:animate-[card-sheen_9s_ease-in-out_infinite]",
             theme.sheen
           )}
+          style={{ animationDelay: `${delaySec}s` }}
         />
 
         <div className="relative flex h-full flex-col justify-between p-[6.5cqw]">

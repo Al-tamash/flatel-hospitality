@@ -7,7 +7,7 @@ import {
   CreditCard,
   ShieldCheck,
   Smartphone,
-  Sparkles,
+  Broom,
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
@@ -43,7 +43,7 @@ const FLATEL_GUARANTEES = [
     labelAr: "خدمة تنظيف مشمولة",
     sub: "Fresh linens & tidy spaces",
     subAr: "مفارش نظيفة وعناية دورية",
-    icon: Sparkles,
+    icon: Broom,
   },
 ];
 
@@ -61,7 +61,11 @@ export function BookingSteps({ className }: { className?: string }) {
       )}
       aria-labelledby="how-it-works-heading"
     >
-      {/* Luxury Radial Ambient Glow */}
+      {/* Luxury Radial Ambient Glow + Gold Lattice Backdrop */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.14] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
+        aria-hidden="true"
+      />
       <div
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[500px] bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--gold)_12%,transparent),transparent_70%)]"
         aria-hidden="true"

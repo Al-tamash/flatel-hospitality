@@ -10,7 +10,7 @@ import {
   Mail,
   LogIn,
   ShieldCheck,
-  Sparkles,
+  KeyRound,
   UserPlus,
   X,
 } from "lucide-react";
@@ -145,7 +145,7 @@ function AuthModalContent() {
 
           {authModalReason && (
             <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-line bg-gold/10 p-3 text-sm text-fg">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
               <div>
                 <span className="block font-semibold text-gold">Reservation requirement</span>
                 <span className="mt-0.5 block text-fg-muted">{authModalReason}</span>

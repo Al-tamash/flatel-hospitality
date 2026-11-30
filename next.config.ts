@@ -14,8 +14,11 @@ const r2Host = customR2Host();
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
-    qualities: [75, 85, 95, 100],
+    qualities: [70, 75, 85, 95, 100],
     remotePatterns: [
       {
         protocol: "https",

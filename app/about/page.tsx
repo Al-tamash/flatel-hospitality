@@ -121,13 +121,7 @@ export default function AboutPage() {
         <section className="w-full py-16 sm:py-20 lg:py-24 relative overflow-hidden">
           {/* Moroccan Gold Lattice Watermark Backdrop */}
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.15] [mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_90%)]"
-            style={{
-              backgroundImage: `url('/images/patterns/flatel-gold-lattice.svg')`,
-              backgroundRepeat: "repeat",
-              backgroundPosition: "center",
-              backgroundSize: "600px auto",
-            }}
+            className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.20] [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_95%)]"
             aria-hidden="true"
           />
           <div className="container-page relative z-10">
@@ -305,7 +299,7 @@ export default function AboutPage() {
                       href={`/branches/${branch.slug}`}
                       className="text-xs sm:text-sm font-bold text-gold hover:text-fg inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <span>Explore Branch &amp; Flats</span>
+                      <span>Explore Branch &amp; Flatels</span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                     <a
@@ -332,7 +326,7 @@ export default function AboutPage() {
               Experience Hyderabadi Hospitality in True Residential Comfort
             </h2>
             <p className="text-sm sm:text-base text-fg-soft mt-3 max-w-xl mx-auto leading-relaxed">
-              Reserve your 1, 2, 3, or 4 BHK flat with a simple 20% advance deposit. Free cancellation up to 48 hours prior to check-in.
+              Reserve your 1, 2, 3, or 4 BHK Flatel with a simple 20% advance deposit. Free cancellation up to 48 hours prior to check-in.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

@@ -41,7 +41,7 @@ interface JoinedMember {
 }
 
 const fieldClass =
-  "w-full min-h-[48px] rounded-xl border border-line bg-ink px-4 text-fg placeholder:text-fg-muted/60 focus:border-gold focus:outline-none focus-visible:ring-1 focus-visible:ring-gold";
+  "w-full min-h-[48px] rounded-xl border border-[#E5C178]/35 bg-[#120409] px-4 text-[#FAF0E2] placeholder:text-[#C7B3A3]/65 focus:border-gold focus:outline-none focus-visible:ring-1 focus-visible:ring-gold";
 
 /** Buy the membership: pick a card, details, Razorpay payment, then the member's own card with their ID. */
 export function JoinForm({ content, locale, whatsappUrl, propertiesHref, tier, onTierChange }: JoinFormProps) {
@@ -49,6 +49,8 @@ export function JoinForm({ content, locale, whatsappUrl, propertiesHref, tier, o
   const tierContent = content.tiers[tier];
   const price = tierContent.price;
   const [fullName, setFullName] = React.useState("");
+  const [idDocument, setIdDocument] = React.useState("");
+  const [dateOfBirth, setDateOfBirth] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [agree, setAgree] = React.useState(false);
@@ -58,7 +60,13 @@ export function JoinForm({ content, locale, whatsappUrl, propertiesHref, tier, o
   const [member, setMember] = React.useState<JoinedMember | null>(null);
   const [copied, setCopied] = React.useState(false);
 
-  const canSubmit = fullName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && phone.replace(/\D/g, "").length >= 10 && agree;
+  const canSubmit =
+    fullName.trim().length >= 3 &&
+    idDocument.trim().length >= 6 &&
+    dateOfBirth.trim().length > 0 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    phone.replace(/\D/g, "").length >= 10 &&
+    agree;
 
   const finish = (joined: JoinedMember) => {
     setMember(joined);
@@ -80,7 +88,7 @@ export function JoinForm({ content, locale, whatsappUrl, propertiesHref, tier, o
       const response = await fetch("/api/membership/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, phone, tier }),
+        body: JSON.stringify({ fullName, idDocument, dateOfBirth, email, phone, tier }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.success) {
@@ -246,20 +254,53 @@ export function JoinForm({ content, locale, whatsappUrl, propertiesHref, tier, o
         </div>
       </fieldset>
       <div>
-        <label htmlFor="member-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+        <label htmlFor="member-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#DFC4A6]">
           {copy.nameLabel}
         </label>
         <input id="member-name" name="name" autoComplete="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} className={fieldClass} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="member-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+          <label htmlFor="member-id-doc" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#DFC4A6]">
+            {copy.idDocumentLabel}
+          </label>
+          <input
+            id="member-id-doc"
+            name="idDocument"
+            type="text"
+            required
+            dir="ltr"
+            value={idDocument}
+            onChange={(e) => setIdDocument(e.target.value)}
+            placeholder={copy.idDocumentPlaceholder}
+            className={fieldClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="member-dob" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#DFC4A6]">
+            {copy.dobLabel}
+          </label>
+          <input
+            id="member-dob"
+            name="dateOfBirth"
+            type="date"
+            required
+            dir="ltr"
+            value={dateOfBirth}
+            onChange={(e) => setDateOfBirth(e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="member-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#DFC4A6]">
             {copy.emailLabel}
           </label>
           <input id="member-email" name="email" type="email" inputMode="email" autoComplete="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={fieldClass} />
         </div>
         <div>
-          <label htmlFor="member-phone" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+          <label htmlFor="member-phone" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#DFC4A6]">
             {copy.phoneLabel}
           </label>
           <input id="member-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" className={fieldClass} />

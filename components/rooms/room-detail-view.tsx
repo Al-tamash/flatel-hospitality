@@ -22,10 +22,15 @@ import { RoomDetail } from "@/lib/mock-rooms";
 import { getBranchBySlug } from "@/lib/constants";
 import { RoomGallery } from "@/components/rooms/room-gallery";
 import { BookingSidebar } from "@/components/rooms/booking-sidebar";
-import { NearbyMap } from "@/components/rooms/nearby-map";
 import { PurposeServices } from "@/components/rooms/purpose-services";
+import { AmenitiesShowcase } from "@/components/shared/amenities-showcase";
+import { NearbyDistanceFinder } from "@/components/shared/nearby-distance-finder";
+import { HotelPoliciesSection } from "@/components/shared/hotel-policies-section";
+import {
+  RatingBadgePill,
+  RatingsReviewsSection,
+} from "@/components/shared/ratings-reviews-section";
 import { isPurposeId, pruneAddonsForPurpose } from "@/lib/purpose/purpose-services";
-import { nearbyPlaces } from "@/lib/map/places";
 import { usePathname } from "next/navigation";
 import { getLocaleFromPath, getDictionary } from "@/lib/i18n";
 import { getLocalizedRoom } from "@/lib/i18n/room-localizer";
@@ -229,95 +234,7 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
     );
   };
 
-  // Dynamic Amenities with 3D miniature illustrations & verified specifications
-  const essentialAmenities = React.useMemo(() => {
-    if (!room) return [];
-    if (room.amenities && room.amenities.length > 0) {
-      return room.amenities.map((a) => {
-        const lower = a.name.toLowerCase();
-        const desc = isAr
-          ? (a.description || "مشمول مجاناً في الشقة")
-          : (lower.includes("wi-fi") || lower.includes("wifi")
-            ? "High-speed Wi-Fi"
-            : lower.includes("kitchen")
-              ? "Private kitchen with cooking facilities"
-              : lower.includes("geyser")
-                ? "Water-softening geyser"
-                : lower.includes("tv")
-                  ? "Smart TV"
-                  : lower.includes("refrigerator") || lower.includes("fridge")
-                    ? "Refrigerator"
-                    : lower.includes("lift") || lower.includes("elevator")
-                      ? "Passenger elevator access"
-                      : lower.includes("water supply")
-                        ? "Water supply"
-                        : lower.includes("water")
-                          ? "RO water purifier"
-                          : lower.includes("power") || lower.includes("inverter") || lower.includes("backup")
-                            ? "Inverter power backup"
-                            : lower.includes("ac") || lower.includes("conditioning")
-                              ? "Air conditioning"
-                              : a.description && a.description !== "Verified flat inclusion"
-                                ? a.description
-                                : "Included with this residence");
-        return {
-          title: a.name,
-          desc,
-          image: getAmenityIllustration(a.name),
-        };
-      });
-    }
-    return [
-      {
-        title: "Air Conditioning",
-        desc: "Air conditioning",
-        image: "/images/amenities/icon-air-conditioning.png",
-      },
-      {
-        title: "High-Speed Wi-Fi",
-        desc: "High-speed Wi-Fi",
-        image: "/images/amenities/icon-high-speed-wifi.png",
-      },
-      {
-        title: "Private Modular Kitchen",
-        desc: "Gas stove, refrigerator, RO water and cookware",
-        image: "/images/amenities/icon-kitchen-dining.png",
-      },
-      {
-        title: "Laundry Washing Machine",
-        desc: "In-unit / on-demand laundry support",
-        image: "/images/amenities/icon-laundry-washing.png",
-      },
-      {
-        title: "Alternate-Day Housekeeping",
-        desc: "Scheduled sanitization & fresh linens",
-        image: "/images/amenities/icon-housekeeping.png",
-      },
-      {
-        title: "Inverter Power Backup",
-        desc: "Inverter power backup",
-        image: "/images/amenities/icon-power-backup.png",
-      },
-      {
-        title: "Passenger Elevator Lift",
-        desc: "Passenger elevator access",
-        image: "/images/amenities/icon-elevator.png",
-      },
-    ];
-  }, [room, isAr]);
-
-  // Room landmarks when listed; otherwise the nearest mapped places with straight-line distance
-  const roomLandmarks = room?.landmarks;
-  const roomBranchSlug = room?.branchSlug;
-  const landmarks = React.useMemo(() => {
-    if (roomLandmarks && roomLandmarks.length > 0) return roomLandmarks;
-    if (!roomBranchSlug) return [];
-    return nearbyPlaces(roomBranchSlug, 6).map((place) => ({
-      name: isAr ? place.nameAr : place.name,
-      time: isAr ? `≈${place.km.toFixed(1)} كم` : `${place.km.toFixed(1)} km`,
-      dist: "",
-    }));
-  }, [roomLandmarks, roomBranchSlug, isAr]);
+  // Dynamic Amenities & Landmarks are rendered via AmenitiesShowcase and NearbyDistanceFinder shared components.
 
   if (!room) {
     return (
@@ -376,12 +293,14 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
       </nav>
 
       {/* ======================================================== */}
-      {/* 2. MAIN CONTENT AREA                                     */}
+      {/* 2. FULL-WIDTH PROPERTY PHOTO GALLERY                     */}
       {/* ======================================================== */}
-      <div className="container-page pt-5 sm:pt-6 space-y-8">
-        {/* PROPERTY PHOTO GALLERY */}
-        <RoomGallery images={room.gallery} roomTitle={room.title} category={room.category} branchSlug={room.branchSlug} />
+      <RoomGallery images={room.gallery} roomTitle={room.title} category={room.category} branchSlug={room.branchSlug} />
 
+      {/* ======================================================== */}
+      {/* 3. MAIN CONTENT AREA                                     */}
+      {/* ======================================================== */}
+      <div className="container-page pt-6 sm:pt-8 space-y-8">
         {/* 2-COLUMN LUXURY ARCHITECTURE */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* ====================================================== */}
@@ -390,15 +309,22 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
           <div className="lg:col-span-7 xl:col-span-8 space-y-10">
             {/* ── 1. PROPERTY HEADER & SPECS ── */}
             <section className="space-y-4">
-              <div>
-                <span className="text-xs font-sans font-medium tracking-[0.14em] uppercase text-gold">
-                  {isAr
-                    ? `شقق فندقية مجهزة · ${branchName}`
-                    : `FLATEL SERVICED RESIDENCE · ${branch?.name?.toUpperCase() || "HYDERABAD"}`}
-                </span>
-                <h1 data-flat-title className="font-heading text-fg mt-1 heading-page">
-                  {room.title}
-                </h1>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-sans font-medium tracking-[0.14em] uppercase text-gold">
+                    {isAr
+                      ? `شقق فندقية مجهزة · ${branchName}`
+                      : `FLATEL SERVICED RESIDENCE · ${branch?.name?.toUpperCase() || "HYDERABAD"}`}
+                  </span>
+                  <h1 data-flat-title className="font-heading text-fg mt-1 heading-page">
+                    {room.title}
+                  </h1>
+                </div>
+                <RatingBadgePill
+                  branchSlug={room.branchSlug || "moghal-pura"}
+                  unitSlug={room.slug}
+                  isAr={isAr}
+                />
               </div>
 
               {/* Location and directions */}
@@ -483,191 +409,50 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
 
             <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-gold/22 to-transparent" aria-hidden="true" />
 
-            {/* ── 2. INCLUDED WITH YOUR FLAT ── */}
-            <section data-reveal className="space-y-4" aria-labelledby="amenities-heading">
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                <div>
-                  <h2 id="amenities-heading" className="font-heading text-fg heading-sub">
-                    {isAr ? "المزايا المشمولة في الشقة" : "Included with your flat"}
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-0.5">
-                    {isAr
-                      ? "مشمولة مجاناً في سعر إقامتك دون أي رسوم إضافية."
-                      : "Included in your accommodation at no extra charge."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAmenitiesModalOpen(true)}
-                  className="text-xs font-semibold text-gold hover:text-fg cursor-pointer flex items-center gap-1 transition-colors"
-                >
-                  <span>{isAr ? "عرض كافة المزايا والخدمات" : "View all amenities"}</span>
-                  <span className={cn(isAr && "rotate-180")}>→</span>
-                </button>
-              </div>
-
-              {/* 8 Key Included Amenities: 2-Col Compact on Mobile, 4-Col on Desktop */}
-              <div data-stagger className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-                {essentialAmenities.map((item) => {
-                  return (
-                    <div
-                      key={item.title}
-                      className="group flex flex-col sm:flex-row items-start gap-2 sm:gap-3 py-2"
-                    >
-                      <div className="relative w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-surface border border-line group-hover:border-gold/60 flex items-center justify-center shrink-0 overflow-hidden p-1 transition-colors shadow-xs">
-                        <Image
-                          src={item.image}
-                          alt={item.title}
-                          fill
-                          sizes="44px"
-                          className="object-contain p-0.5 group-hover:scale-110 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] transition-transform duration-200"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-xs sm:text-sm font-semibold text-fg leading-snug line-clamp-2">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs sm:text-xs text-fg-muted mt-0.5 leading-snug line-clamp-2">
-                          {item.desc}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            {/* ── 2. INCLUDED WITH YOUR FLAT (Simple flat list + inline Show More) ── */}
+            <AmenitiesShowcase
+              isAr={isAr}
+              roomAmenities={room.amenities}
+              title={isAr ? "المزايا المشمولة في الشقة" : "Amenities"}
+              subtitle={
+                isAr
+                  ? "مشمولة مجاناً في سعر إقامتك دون أي رسوم إضافية."
+                  : "Included in your accommodation at no extra charge."
+              }
+            />
 
             <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-gold/22 to-transparent" aria-hidden="true" />
 
-            {/* ── 3. LOCATION & NEARBY PLACES ── */}
-            <section data-reveal className="space-y-4" aria-labelledby="location-heading">
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                <div>
-                  <h2 id="location-heading" className="font-heading text-fg heading-sub">
-                    {isAr ? "ما الذي يوجد بالقرب؟" : "What's nearby"}
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-0.5">
-                    {isAr
-                      ? `يقع في ${branchName}. استخدم الخريطة للتوجيه المباشر.`
-                      : `Located in ${branch?.name || "Hyderabad"}. Use the map for directions.`}
-                  </p>
-                </div>
-                {branch?.googleMapsUrl && (
-                  <a
-                    href={branch.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs font-semibold text-gold hover:text-fg transition-colors"
-                  >
-                    {isAr ? "فتح التوجيه عبر خرائط Google ←" : "Open Google Maps Navigation →"}
-                  </a>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                <ul className="divide-y divide-line-soft border-y border-line-soft text-xs">
-                  {landmarks.map((lm) => (
-                    <li key={lm.name} className="px-4 py-3 flex items-center justify-between gap-3">
-                      <span className="text-fg font-medium text-xs">{lm.name}</span>
-                      <span className="font-sans text-xs text-gold shrink-0 font-semibold tabular-nums">
-                        {lm.time || lm.dist || ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {branch?.slug && <NearbyMap branchSlug={branch.slug} googleMapsUrl={branch.googleMapsUrl} />}
-              </div>
-            </section>
+            {/* ── 3. LOCATION, FIND DISTANCE & NEARBY PLACES ── */}
+            <NearbyDistanceFinder
+              branchSlug={room.branchSlug || "moghal-pura"}
+              branchName={isAr ? branchName : branch?.name || "Hyderabad"}
+              googleMapsUrl={branch?.googleMapsUrl}
+              isAr={isAr}
+            />
 
             <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-gold/22 to-transparent" aria-hidden="true" />
 
-            {/* ── 5. POLICIES & HOUSE RULES ── */}
-            <section data-reveal className="space-y-4" aria-labelledby="policies-heading">
-              <div className="flex items-baseline justify-between gap-4 flex-wrap">
-                <div>
-                  <h2 id="policies-heading" className="font-heading text-fg heading-sub">
-                    {isAr ? "سياسات الإقامة وشروط الحجز" : "Stay Policies & House Rules"}
-                  </h2>
-                  <p className="text-xs text-fg-muted mt-0.5">
-                    {isAr
-                      ? "شروط ميسرة وواضحة لتسجيل الوصول والدفع والإلغاء."
-                      : "Simple check-in, payment, and cancellation terms."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPoliciesModalOpen(true)}
-                  className="text-xs font-semibold text-gold hover:text-fg cursor-pointer transition-colors"
-                >
-                  {isAr ? "عرض سياسة الإلغاء الكاملة ←" : "View full cancellation policy →"}
-                </button>
-              </div>
+            {/* ── 4. RATINGS & REVIEWS ── */}
+            <RatingsReviewsSection
+              branchSlug={room.branchSlug || "moghal-pura"}
+              unitSlug={room.slug}
+              isAr={isAr}
+            />
 
-              <div data-stagger className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-fg-muted">
-                <div className="space-y-1">
-                  <h3 className="text-fg font-medium text-xs">
-                    {isAr ? "تسجيل الوصول والمغادرة" : "Check-In & Check-Out"}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-fg-muted">
-                    {isAr ? (
-                      <>
-                        تسجيل الوصول: <span className="font-medium text-fg">١١:٠٠ ص – ١:٠٠ م</span>
-                        <br />
-                        تسجيل المغادرة: حتى <span className="font-medium text-fg">١١:٠٠ ص</span>
-                      </>
-                    ) : (
-                      <>
-                        Check-in: <span className="font-medium text-fg">11:00 AM – 1:00 PM</span>
-                        <br />
-                        Check-out: By <span className="font-medium text-fg">11:00 AM</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-fg font-medium text-xs">
-                    {isAr ? "شروط الدفع" : "Payment Terms"}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-fg-muted">
-                    {isAr ? (
-                      <>
-                        عربون <span className="font-medium text-fg">٢٠٪</span> عبر الإنترنت لتثبيت الحجز
-                        <br />
-                        الرصيد المتبقي <span className="font-medium text-fg">٨٠٪</span> عند الوصول (نقداً أو UPI)
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-medium text-fg">20%</span> advance payable online to reserve
-                        <br />
-                        <span className="font-medium text-fg">80%</span> remaining balance at check-in (Cash / UPI)
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-fg font-medium text-xs">
-                    {isAr ? "سياسة الإلغاء" : "Cancellation Policy"}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-fg-muted">
-                    {isAr ? (
-                      <>
-                        استرداد <span className="font-medium text-fg">١٠٠٪</span> حتى <span className="font-medium text-fg">٤٨ ساعة</span> قبل الوصول. غير مسترد خلال <span className="font-medium text-fg">٤٨ ساعة</span>. الخدمات الإضافية غير قابلة للاسترداد دائماً.
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-medium text-fg">100%</span> refund up to <span className="font-medium text-fg">48 hrs</span> before check-in. Non-refundable within <span className="font-medium text-fg">48 hrs</span>. Additional services are always non-refundable.
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-            </section>
+            <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-gold/22 to-transparent" aria-hidden="true" />
+
+            {/* ── 5. HOTEL POLICIES & HOUSE RULES ── */}
+            <HotelPoliciesSection
+              isAr={isAr}
+              onOpenFullModal={() => setPoliciesModalOpen(true)}
+            />
           </div>
 
           {/* ====================================================== */}
           {/* RIGHT COLUMN: Sticky Booking Panel                     */}
           {/* ====================================================== */}
-          <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:overscroll-contain flatel-thin-scroll space-y-4">
+          <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div id="reservation-panel" className="w-full max-w-xl mx-auto lg:max-w-none">
               <React.Suspense
                 fallback={

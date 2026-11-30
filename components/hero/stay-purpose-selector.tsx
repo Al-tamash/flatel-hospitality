@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { HeartPulse, Compass, Briefcase, Users2, Check, Sparkles } from "lucide-react";
+import { HeartPulse, Compass, Briefcase, Users2, Check, ConciergeBell } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const STAY_PURPOSES = [
@@ -10,7 +10,7 @@ export const STAY_PURPOSES = [
     title: "Any Stay Purpose",
     description: "Standard residential accommodation with hotel-level care.",
     contextTag: "All Stays & Travelers",
-    icon: Sparkles,
+    icon: ConciergeBell,
   },
   {
     id: "medical",

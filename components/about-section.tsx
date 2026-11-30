@@ -35,13 +35,7 @@ export function AboutSection({ className }: AboutSectionProps) {
 
       {/* Moroccan Gold Lattice Watermark Backdrop (Mamounia Metamorphosis Style) */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.15] [mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_90%)]"
-        style={{
-          backgroundImage: `url('/images/patterns/flatel-gold-lattice.svg')`,
-          backgroundRepeat: "repeat",
-          backgroundPosition: "center",
-          backgroundSize: "600px auto",
-        }}
+        className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.20] [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_95%)]"
         aria-hidden="true"
       />
 
@@ -102,7 +96,7 @@ export function AboutSection({ className }: AboutSectionProps) {
               <p>
                 {isAr
                   ? "في فرعينا في بركاس صلالة ومغل بورا، تم تأثيث كل شقة بالكامل بمطبخ خاص، وخدمة تنظيف غرف دورية، وبياضات نظيفة، وفريق دعم محلي متواجد على مدار الساعة لخدمتكم."
-                  : "Across our Barkas Salala and Moghal Pura properties, every flat comes fully furnished with a private modular kitchen, regular housekeeping, clean linens, and a local support team on call around the clock."}
+                  : "Across our Barkas Salala and Moghal Pura properties, every Flatel comes fully furnished with a private modular kitchen, regular housekeeping, clean linens, and a local support team on call around the clock."}
               </p>
             </div>
 

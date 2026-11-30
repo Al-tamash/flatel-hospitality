@@ -1,9 +1,9 @@
-import { HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
+import { Award, HeartHandshake, ShieldCheck } from "lucide-react";
 import { getAboutContent } from "@/lib/about-content";
 import { Starlight } from "@/components/effects/starlight";
 import { FounderCard } from "@/components/about/founder-card";
 
-const VALUE_ICONS = [HeartHandshake, Sparkles, ShieldCheck];
+const VALUE_ICONS = [HeartHandshake, Award, ShieldCheck];
 
 /** Mission & Vision plus the founder card, on the starlight night sky. */
 export function MissionVision({ locale }: { locale: "en" | "ar" }) {
@@ -23,7 +23,7 @@ export function MissionVision({ locale }: { locale: "en" | "ar" }) {
       <div className="relative z-10 container-page space-y-14 sm:space-y-16">
         <div className="text-center space-y-6">
           <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-line-strong text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            <Sparkles className="w-3.5 h-3.5" />
+            <Award className="w-3.5 h-3.5" />
             {content.pill}
           </span>
           <h2
@@ -49,7 +49,7 @@ export function MissionVision({ locale }: { locale: "en" | "ar" }) {
 
         <div data-stagger className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {content.values.map((value, i) => {
-            const Icon = VALUE_ICONS[i] ?? Sparkles;
+            const Icon = VALUE_ICONS[i] ?? Award;
             return (
               <div
                 key={value.title}

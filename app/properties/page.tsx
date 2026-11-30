@@ -19,6 +19,10 @@ export default function PropertiesPage() {
         {/* Hero Banner */}
         <section className="relative w-full py-14 sm:py-20 overflow-hidden">
           <div
+            className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.16] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
+            aria-hidden="true"
+          />
+          <div
             className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] max-w-full h-[450px] bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--gold)_12%,transparent)_0%,transparent_70%)]"
             aria-hidden="true"
           />
@@ -37,8 +41,12 @@ export default function PropertiesPage() {
         </section>
 
         {/* Catalog Section */}
-        <section className="w-full py-10 sm:py-14">
-          <div className="container-page">
+        <section className="relative w-full py-10 sm:py-14 overflow-hidden">
+          <div
+            className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.13] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 container-page">
             <PropertiesCatalogView />
           </div>
         </section>

@@ -471,7 +471,7 @@ export function BookingSearch({ initialBranch = null, className }: BookingSearch
                   </div>
                   <div className="flex flex-col min-w-0 flex-1 text-start">
                     <span className="text-xs lg:text-sm font-sans font-semibold text-fg-soft uppercase lg:normal-case leading-none">
-                      {isAr ? "الشقة وعدد الضيوف" : "Flat & Occupancy"}
+                      {isAr ? "الشقة وعدد الضيوف" : "Flatel & Occupancy"}
                     </span>
                     <span className="font-sans text-sm sm:text-base font-semibold text-fg tracking-normal leading-tight mt-1 truncate">
                       {flatOccupancySummary}
@@ -503,7 +503,7 @@ export function BookingSearch({ initialBranch = null, className }: BookingSearch
               >
                 <Search className="w-4 h-4 shrink-0 stroke-[2.5]" />
                 <span className="whitespace-nowrap">
-                  {isAr ? "البحث عن الشقق المتاحة" : "Search Available Flats"}
+                  {isAr ? "البحث عن الشقق المتاحة" : "Search Available Flatels"}
                 </span>
               </button>
             </div>

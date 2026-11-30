@@ -7,7 +7,7 @@
 import { BRANCH_PROFILES } from "@/lib/branch-data";
 import { distanceKm, type LatLng } from "./geo";
 
-export type PlaceCategory = "hospital" | "heritage";
+export type PlaceCategory = "hospital" | "heritage" | "transit";
 
 export interface MapPlace {
   id: string;
@@ -178,6 +178,70 @@ export const MAP_PLACES: MapPlace[] = [
     coordinates: [17.3318413, 78.4658488],
     verified: false,
     source: "Nominatim: Falaknuma Palace, Falaknuma Road",
+  },
+  // Transportation hubs
+  {
+    id: "chandrayangutta-flyover",
+    name: "Chandrayangutta Flyover Junction",
+    nameAr: "تقاطع جسر تشاندرايانجوتا",
+    category: "transit",
+    coordinates: [17.3264, 78.4819],
+    verified: false,
+    source: "Nominatim: Chandrayangutta Cross Roads, Hyderabad",
+  },
+  {
+    id: "falaknuma-station",
+    name: "Falaknuma Railway Station",
+    nameAr: "محطة قطار فلكنما",
+    category: "transit",
+    coordinates: [17.3358, 78.4706],
+    verified: false,
+    source: "Nominatim: Falaknuma Railway Station, Hyderabad",
+  },
+  {
+    id: "mgbs-bus-station",
+    name: "Mahatma Gandhi Bus Station (MGBS)",
+    nameAr: "محطة حافلات المهاتما غاندي (MGBS)",
+    category: "transit",
+    coordinates: [17.3782, 78.4807],
+    verified: false,
+    source: "Nominatim: Mahatma Gandhi Bus Station, Imlibun, Hyderabad",
+  },
+  {
+    id: "mgbs-metro",
+    name: "MGBS Metro Station",
+    nameAr: "محطة مترو MGBS",
+    category: "transit",
+    coordinates: [17.3795, 78.4809],
+    verified: false,
+    source: "Nominatim: MGBS Interchange Metro Station, Hyderabad",
+  },
+  {
+    id: "kacheguda-station",
+    name: "Kacheguda Railway Station",
+    nameAr: "محطة قطار كاتشيجودا",
+    category: "transit",
+    coordinates: [17.3887, 78.4979],
+    verified: false,
+    source: "Nominatim: Kacheguda Railway Station, Hyderabad",
+  },
+  {
+    id: "nampally-station",
+    name: "Hyderabad Deccan (Nampally) Station",
+    nameAr: "محطة قطار حيدر أباد ديكان (نامبالي)",
+    category: "transit",
+    coordinates: [17.3917, 78.4673],
+    verified: false,
+    source: "Nominatim: Hyderabad Deccan Railway Station, Nampally",
+  },
+  {
+    id: "rgia-airport",
+    name: "Rajiv Gandhi Intl Airport (HYD)",
+    nameAr: "مطار راجيف غاندي الدولي (HYD)",
+    category: "transit",
+    coordinates: [17.2403, 78.4294],
+    verified: false,
+    source: "Nominatim: Rajiv Gandhi International Airport, Shamshabad, Hyderabad",
   },
 ];
 

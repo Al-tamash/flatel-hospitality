@@ -368,7 +368,7 @@ export function BranchHub({ className }: BranchHubProps) {
           compact ? "px-2.5 text-xs" : "px-3 text-xs"
         )}
       >
-        <span>{isAr ? "استكشف الشقق" : "Explore Flats"}</span>
+        <span>{isAr ? "استكشف الشقق" : "Explore Flatels"}</span>
         <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
       </Link>
     </div>
@@ -386,6 +386,10 @@ export function BranchHub({ className }: BranchHubProps) {
       {/* Anchor alias for #branches navigation */}
       <span id="branches" className="absolute -top-24 pointer-events-none" aria-hidden="true" />
 
+      <div
+        className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.13] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
+        aria-hidden="true"
+      />
       <div
         className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-ambient-gold-glow"
         aria-hidden="true"
@@ -418,7 +422,7 @@ export function BranchHub({ className }: BranchHubProps) {
             <p className="text-sm sm:text-base md:text-lg text-fg-soft font-sans leading-relaxed">
               {isAr
                 ? "استكشف فروع فلاتيل في حيدر أباد واعثر على شقق مريحة للإقامة بالقرب من وجهاتك الهامة."
-                : "Explore FLATEL locations across Hyderabad and discover comfortable flats to stay near the places that matter to you."}
+                : "Explore FLATEL locations across Hyderabad and discover comfortable Flatels to stay near the places that matter to you."}
             </p>
           </div>
 
