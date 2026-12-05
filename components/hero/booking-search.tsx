@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { format, differenceInCalendarDays, parseISO } from "date-fns";
 import {
@@ -548,39 +549,42 @@ export function BookingSearch({ initialBranch = null, className }: BookingSearch
         {/* ======================================================== */}
         {/* MOBILE MODAL OVERLAY FOR BRANCH & CALENDAR              */}
         {/* ======================================================== */}
-        {activePopover && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="lg:hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/88 backdrop-blur-xs animate-in fade-in duration-200"
-            onClick={() => setActivePopover(null)}
-          >
-            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[360px]">
-              {activePopover === "branch" && (
-                <BranchSelector
-                  selectedBranch={selectedBranch}
-                  onSelectBranch={(b) => {
-                    setSelectedBranch(b);
-                    setActivePopover(null);
-                  }}
-                  onClose={() => setActivePopover(null)}
-                  isMobileModal
-                />
-              )}
-              {activePopover === "calendar" && (
-                <DateRangePicker
-                  checkIn={checkIn}
-                  checkOut={checkOut}
-                  onSelectRange={handleDateSelectRange}
-                  activeField={calendarTargetField}
-                  onFieldChange={setCalendarTargetField}
-                  onClose={() => setActivePopover(null)}
-                  isMobileModal
-                />
-              )}
-            </div>
-          </div>
-        )}
+        {activePopover &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="lg:hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/88 backdrop-blur-xs animate-in fade-in duration-200"
+              onClick={() => setActivePopover(null)}
+            >
+              <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[360px]">
+                {activePopover === "branch" && (
+                  <BranchSelector
+                    selectedBranch={selectedBranch}
+                    onSelectBranch={(b) => {
+                      setSelectedBranch(b);
+                      setActivePopover(null);
+                    }}
+                    onClose={() => setActivePopover(null)}
+                    isMobileModal
+                  />
+                )}
+                {activePopover === "calendar" && (
+                  <DateRangePicker
+                    checkIn={checkIn}
+                    checkOut={checkOut}
+                    onSelectRange={handleDateSelectRange}
+                    activeField={calendarTargetField}
+                    onFieldChange={setCalendarTargetField}
+                    onClose={() => setActivePopover(null)}
+                    isMobileModal
+                  />
+                )}
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
 
       {/* ======================================================== */}

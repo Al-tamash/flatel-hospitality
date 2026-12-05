@@ -33,6 +33,7 @@ import { useFloatingOffset } from "@/components/floating-contact";
 import { AmenitiesShowcase } from "@/components/shared/amenities-showcase";
 import { NearbyDistanceFinder } from "@/components/shared/nearby-distance-finder";
 import { HotelPoliciesSection } from "@/components/shared/hotel-policies-section";
+import { buildResidenceLinks } from "@/lib/booking/residence-links";
 import {
   RatingBadgePill,
   RatingsReviewsSection,
@@ -650,13 +651,18 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
 
           {/* Cards: Horizontal Snap-Scroll on Mobile, Grid on Desktop (Rule 4.3) */}
           <div data-stagger className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 no-scrollbar">
-            {properties.map((property) => (
+            {properties.map((property) => {
+              const { viewDetailsHref, bookNowHref } = buildResidenceLinks({
+                localePrefix: basePath,
+                slug: property.slug,
+              });
+              return (
               <div
                 key={property.id}
                 className="w-[84vw] max-w-[340px] shrink-0 snap-center md:w-auto rounded-2xl border border-line bg-raised/65 backdrop-blur-md overflow-hidden flex flex-col justify-between card-lift shadow-lg"
               >
                 {/* Photo */}
-                <div className="relative aspect-[16/10] w-full bg-surface">
+                <Link href={viewDetailsHref} className="relative aspect-[16/10] w-full bg-surface block">
                   <Image
                     src={
                       property.gallery?.find((g) => g.url)?.url ||
@@ -675,13 +681,15 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
                     sizes="(max-width: 768px) 84vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover object-center"
                   />
-                </div>
+                </Link>
 
                 {/* Details */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div>
                     <h3 className="font-heading text-lg font-semibold text-fg">
-                      {property.title}
+                      <Link href={viewDetailsHref} className="hover:text-gold transition-colors">
+                        {property.title}
+                      </Link>
                     </h3>
 
                     {/* Specs Row */}
@@ -698,30 +706,44 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
                   </div>
 
                   {/* Price & Action */}
-                  <div className="pt-3 border-t border-line-soft flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-fg-soft uppercase block">
-                        {isAr ? "من" : "From"}
-                      </span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="font-heading text-lg font-bold text-gold">
-                          ₹<span className="tabular-nums">{property.basePricePerNight.toLocaleString("en-IN")}</span>
+                  <div className="pt-3 border-t border-line-soft space-y-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div>
+                        <span className="text-xs text-fg-soft uppercase block">
+                          {isAr ? "من" : "From"}
                         </span>
-                        <span className="text-xs text-fg-soft">{isAr ? "/ ليلة" : "/ night"}</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="font-heading text-lg font-bold text-gold">
+                            ₹<span className="tabular-nums">{property.basePricePerNight.toLocaleString("en-IN")}</span>
+                          </span>
+                          <span className="text-xs text-fg-soft">{isAr ? "/ ليلة" : "/ night"}</span>
+                        </div>
                       </div>
+                      <span className="text-xs font-medium text-gold">
+                        {isAr ? "عربون ٢٠٪" : "20% Advance"}
+                      </span>
                     </div>
 
-                    <Link
-                      href={`${basePath}/properties/${property.slug}`}
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-line bg-surface hover:bg-raised text-fg text-xs font-semibold transition-colors"
-                    >
-                      <span>{isAr ? "عرض التفاصيل" : "View Details"}</span>
-                      <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-                    </Link>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link
+                        href={viewDetailsHref}
+                        className="min-h-[42px] px-2.5 rounded-xl border border-line bg-surface hover:border-gold hover:bg-raised text-fg text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                      >
+                        {isAr ? "عرض التفاصيل" : "View Details"}
+                      </Link>
+                      <Link
+                        href={bookNowHref}
+                        className="min-h-[42px] px-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shadow-sm transition-all"
+                      >
+                        <span>{isAr ? "احجز الآن" : "Book Now"}</span>
+                        <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Mobile Swipe Hint */}

@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 import { getLocaleFromPath } from "@/lib/i18n";
 import { getLocalizedRoom } from "@/lib/i18n/room-localizer";
 import { ARABIC_BRANCH_OVERLAYS } from "@/components/branch-hub";
+import { buildResidenceLinks } from "@/lib/booking/residence-links";
 
 const FLAT_IMAGES: Record<string, string> = {
   "1bhk": "/images/flats/flat-1bhk-luxury.jpg",
@@ -180,6 +181,10 @@ export function PropertiesCatalogView() {
             const branchName = branchOverlay?.badge || branch?.name || (isAr ? "حيدر أباد" : "Hyderabad");
             const branchAddress = branchOverlay?.address || branch?.address || "";
             const photoUrl = FLAT_IMAGES[flat.category.toLowerCase()] || "/images/amenities-bedroom-bg.jpg";
+            const { viewDetailsHref, bookNowHref } = buildResidenceLinks({
+              localePrefix,
+              slug: flat.slug,
+            });
 
             return (
               <div
@@ -188,7 +193,7 @@ export function PropertiesCatalogView() {
               >
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
                   {/* Photo Column (5 cols) */}
-                  <div className="lg:col-span-5 relative min-h-[260px] sm:min-h-[300px] lg:min-h-full">
+                  <Link href={viewDetailsHref} className="lg:col-span-5 relative min-h-[260px] sm:min-h-[300px] lg:min-h-full block">
                     <SafeImage
                       src={photoUrl}
                       alt={flat.title}
@@ -205,7 +210,7 @@ export function PropertiesCatalogView() {
                     <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-lg bg-canvas/90 backdrop-blur-md border border-line text-xs font-bold text-gold uppercase tracking-wider">
                       {flat.category} · {flat.capacityLabel}
                     </div>
-                  </div>
+                  </Link>
 
                   {/* Content Column (7 cols) */}
                   <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
@@ -223,7 +228,9 @@ export function PropertiesCatalogView() {
                       </div>
 
                       <h2 className="font-heading text-2xl sm:text-3xl font-bold text-fg">
-                        {flat.title}
+                        <Link href={viewDetailsHref} className="hover:text-gold transition-colors">
+                          {flat.title}
+                        </Link>
                       </h2>
 
                       <p className="text-sm text-fg-soft mt-2 line-clamp-2 leading-relaxed">
@@ -278,12 +285,18 @@ export function PropertiesCatalogView() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto">
                         <Link
-                          href={`${localePrefix}/properties/${flat.slug}`}
-                          className="w-full sm:w-auto px-6 py-3 min-h-[46px] rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                          href={viewDetailsHref}
+                          className="flex-1 sm:flex-initial px-4 py-3 min-h-[46px] rounded-xl border border-line bg-raised/70 hover:border-gold hover:bg-raised text-fg font-semibold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
                         >
-                          <span>{isAr ? "حجز الشقة الآن" : "Reserve Suite"}</span>
+                          <span>{isAr ? "عرض التفاصيل" : "View Details"}</span>
+                        </Link>
+                        <Link
+                          href={bookNowHref}
+                          className="flex-1 sm:flex-initial px-6 py-3 min-h-[46px] rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all shadow-md cursor-pointer"
+                        >
+                          <span>{isAr ? "احجز الآن" : "Book Now"}</span>
                           <ArrowRight className={cn("w-4 h-4", isAr && "rotate-180")} />
                         </Link>
                       </div>

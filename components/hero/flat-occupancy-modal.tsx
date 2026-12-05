@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   X,
@@ -304,9 +305,9 @@ export function FlatOccupancyModal({
     onClose();
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -763,6 +764,7 @@ export function FlatOccupancyModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

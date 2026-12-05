@@ -63,21 +63,21 @@ export function BookingSteps({ className }: { className?: string }) {
           {isAr ? "ضمانات الحجز والإقامة في فلاتيل" : "Flatel booking guarantees"}
         </h2>
 
-        <div className="border-y border-line py-6 sm:py-7">
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 flex-1">
+        <div className="border-y border-line py-5 sm:py-7">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 sm:gap-6">
+            <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-5 sm:gap-6 flex-1">
               {BOOKING_GUARANTEES.map((item) => {
                 const Icon = item.icon;
                 return (
                   <li
                     key={item.label}
-                    className="flex items-start gap-3.5 text-start"
+                    className="flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3.5 text-start"
                   >
                     <div
-                      className="w-10 h-10 rounded-full border border-line bg-raised/65 flex items-center justify-center text-gold shrink-0 mt-0.5"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-line bg-raised/65 flex items-center justify-center text-gold shrink-0 sm:mt-0.5"
                       aria-hidden="true"
                     >
-                      <Icon className="w-[18px] h-[18px] stroke-[1.75]" />
+                      <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] stroke-[1.75]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-sans font-semibold text-fg leading-snug">
@@ -92,7 +92,7 @@ export function BookingSteps({ className }: { className?: string }) {
               })}
             </ul>
 
-            <div className="pt-4 xl:pt-0 border-t xl:border-t-0 xl:border-s border-line-soft xl:ps-6 shrink-0 flex items-center">
+            <div className="pt-3.5 xl:pt-0 border-t xl:border-t-0 xl:border-s border-line-soft xl:ps-6 shrink-0 flex items-center justify-center sm:justify-start">
               <Link
                 href={`${localePrefix}/policies`}
                 className="text-xs sm:text-sm font-semibold text-gold hover:text-gold-bright hover:underline inline-flex items-center gap-1.5 min-h-[40px] transition-colors"

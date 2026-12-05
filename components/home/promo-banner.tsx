@@ -9,7 +9,7 @@ interface PromoBannerProps {
 
 /**
  * Full-width editorial promotion banner on the homepage.
- * Inspired by luxury property offer banners, adapted to Flatel's obsidian-and-gold palette.
+ * Keeps copy crisp and anchored at the CTA row with zero clutter below the buttons.
  */
 export function PromoBanner({ locale }: PromoBannerProps) {
   if (!PROMO_BANNER_CONFIG.enabled) return null;
@@ -19,11 +19,11 @@ export function PromoBanner({ locale }: PromoBannerProps) {
 
   return (
     <section
-      aria-label={content.eyebrow}
+      aria-label={content.sectionLabel}
       className="relative w-full overflow-hidden border-y border-line bg-canvas"
     >
-      {/* Full-bleed luxury residence photograph positioned on the trailing edge */}
-      <div className="absolute inset-0">
+      {/* Mobile-only framed photo focused on the sunset living room & skyline */}
+      <div className="relative h-52 w-full sm:hidden overflow-hidden bg-surface">
         <Image
           src={content.imageSrc}
           alt={content.imageAlt}
@@ -31,81 +31,73 @@ export function PromoBanner({ locale }: PromoBannerProps) {
           sizes="100vw"
           className={
             isRtl
-              ? "object-cover object-left scale-x-[-1]"
-              : "object-cover object-right"
+              ? "object-cover object-[18%_center] scale-115 origin-left scale-x-[-1]"
+              : "object-cover object-[82%_center] scale-115 origin-right"
           }
           priority={false}
         />
-        {/* Subtle directional blend: preserves dark left wall for crisp text while keeping right suite 100% vibrant */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-canvas via-canvas/60 to-transparent"
+        />
+      </div>
+
+      {/* Tablet & Desktop full-bleed background with directional dark scrim for readable contrast */}
+      <div className="hidden sm:block absolute inset-0">
+        <Image
+          src={content.imageSrc}
+          alt={content.imageAlt}
+          fill
+          sizes="100vw"
+          className={isRtl ? "object-cover object-left scale-x-[-1]" : "object-cover object-right"}
+          priority={false}
+        />
         <div
           aria-hidden="true"
           className={
             isRtl
-              ? "absolute inset-0 bg-gradient-to-l from-canvas/92 from-18% via-canvas/70 via-44% to-transparent to-68%"
-              : "absolute inset-0 bg-gradient-to-r from-canvas/92 from-18% via-canvas/70 via-44% to-transparent to-68%"
+              ? "absolute inset-0 bg-gradient-to-l from-canvas from-25% via-canvas/90 via-58% to-transparent to-85% lg:from-22% lg:via-canvas/82 lg:via-46% lg:to-72%"
+              : "absolute inset-0 bg-gradient-to-r from-canvas from-25% via-canvas/90 via-58% to-transparent to-85% lg:from-22% lg:via-canvas/82 lg:via-46% lg:to-72%"
           }
-        />
-        {/* Extra vertical scrim on small mobile viewports for effortless legibility */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-canvas/90 via-canvas/45 to-canvas/35 sm:hidden"
         />
       </div>
 
-      {/* Subtle top champagne hairline glow */}
+      {/* Subtle top champagne hairline */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent"
       />
 
-      <div className="relative z-10 container-page py-12 sm:py-16">
-        <div className="max-w-2xl space-y-5">
-          {/* Eyebrow */}
-          <p className="eyebrow">
-            {content.eyebrow}
-          </p>
-
-          {/* Bold editorial headline */}
-          <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-fg leading-[1.08] text-balance">
+      <div className="relative z-10 container-page pt-5 pb-9 sm:py-16 lg:py-20">
+        <div className="max-w-md lg:max-w-lg space-y-4 sm:space-y-5">
+          <h2 className="font-heading text-3xl sm:text-4xl lg:text-[3.1rem] font-medium tracking-tight text-fg leading-[1.08] text-balance">
             {content.headlineLead}{" "}
             <span className="text-gold font-semibold">{content.headlineAccent}</span>
           </h2>
 
-          {/* Offer details */}
-          <div className="space-y-1.5 pt-1">
-            <p className="text-sm sm:text-base font-semibold tracking-wide text-fg">
-              {content.sublinePrimary}
-            </p>
-            <p className="text-xs sm:text-sm tracking-wide text-fg-soft leading-relaxed">
-              {content.sublineSecondary}
-            </p>
-          </div>
+          <p className="text-sm sm:text-base text-fg-soft leading-relaxed">
+            {content.summary}
+          </p>
 
-          {/* CTA row — pill outline primary CTA + quiet secondary link */}
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 pt-1">
+            <Link
+              href={content.propertiesHref}
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-gold to-gold-deep px-3 sm:px-6 min-h-[46px] text-xs sm:text-sm font-bold text-ink shadow-md shadow-gold/15 hover:brightness-105 whitespace-nowrap transition-all"
+            >
+              <span>{content.ctaPrimary}</span>
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 rtl:rotate-180" />
+            </Link>
+
             <a
               href={content.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 rounded-full border border-gold/75 bg-canvas/75 px-7 min-h-[48px] text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-fg backdrop-blur-xs transition hover:border-gold hover:bg-gold hover:text-ink"
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-line-strong bg-surface/85 px-3 sm:px-5 min-h-[46px] text-xs sm:text-sm font-semibold text-fg hover:border-gold hover:bg-raised whitespace-nowrap transition-colors"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{content.ctaPrimary}</span>
-            </a>
-
-            <Link
-              href={content.propertiesHref}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium text-gold hover:text-gold-bright transition-colors"
-            >
+              <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gold shrink-0" aria-hidden="true" />
               <span>{content.ctaSecondary}</span>
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-            </Link>
+            </a>
           </div>
-
-          {/* Footnote */}
-          <p className="max-w-lg pt-1 text-xs leading-relaxed text-fg-muted">
-            {content.footnote}
-          </p>
         </div>
       </div>
     </section>

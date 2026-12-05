@@ -10,6 +10,7 @@ import { formatPrice, getBranchBySlug, WHATSAPP_CONFIG } from "@/lib/constants";
 import { type RoomDetail } from "@/lib/mock-rooms";
 import { calculateFlatelPrice } from "@/lib/pricing";
 import { encodeCart, isGroupCart, parseCart, type CartItem } from "@/lib/booking/cart";
+import { buildResidenceLinks } from "@/lib/booking/residence-links";
 import { usePathname } from "next/navigation";
 import { getLocaleFromPath, getDictionary } from "@/lib/i18n";
 import { getLocalizedRoom } from "@/lib/i18n/room-localizer";
@@ -480,21 +481,27 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
               const status = visibleStatus[room.slug];
               const booked = status === "booked";
 
-              const queryParams = new URLSearchParams();
-              if (searchDates.checkIn) queryParams.set("checkIn", searchDates.checkIn);
-              if (searchDates.checkOut) queryParams.set("checkOut", searchDates.checkOut);
-              if (searchDates.adults) queryParams.set("adults", searchDates.adults.toString());
-              if (searchDates.kids) queryParams.set("kids", searchDates.kids.toString());
-              const qs = queryParams.toString();
-              const detailUrl = qs
-                ? `${localePrefix}/properties/${room.slug}?${qs}`
-                : `${localePrefix}/properties/${room.slug}`;
+              const { viewDetailsHref, bookNowHref } = buildResidenceLinks({
+                localePrefix,
+                slug: room.slug,
+                checkIn: searchDates.checkIn,
+                checkOut: searchDates.checkOut,
+                adults: searchDates.adults,
+                kids: searchDates.kids,
+              });
 
               const estTotal = room.basePricePerNight * (searchDates.nights || 1);
 
-              const body = (
-                <>
-                  <div className="relative aspect-[16/11] w-full overflow-hidden bg-canvas">
+              const cardClass = cn(
+                "group relative flex flex-col rounded-2xl overflow-hidden bg-surface border min-w-[80vw] sm:min-w-0 snap-center shrink-0 sm:shrink transition-all duration-300",
+                booked
+                  ? "border-line-soft opacity-65"
+                  : "border-line hover:border-gold hover:shadow-[0_16px_36px_color-mix(in_srgb,var(--gold)_20%,transparent)] hover:-translate-y-1"
+              );
+
+              return (
+                <article key={room.id} className={cardClass}>
+                  <Link href={viewDetailsHref} className="relative aspect-[16/11] w-full overflow-hidden bg-canvas block">
                     <Image
                       src={imageUrl}
                       alt={room.title}
@@ -528,63 +535,65 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
                         {status === "loading" && (isAr ? "جارٍ التحقق…" : "Checking…")}
                       </span>
                     )}
-                  </div>
+                  </Link>
 
                   <div className="p-4 flex-1 flex flex-col gap-3">
                     <div>
                       <h3 className="font-heading text-xl sm:text-2xl font-medium text-fg leading-snug group-hover:text-gold transition-colors">
-                        {room.title}
+                        <Link href={viewDetailsHref} className="hover:underline underline-offset-4">
+                          {room.title}
+                        </Link>
                       </h3>
                       <p className="text-sm text-fg-soft mt-1">
                         {room.capacityLabel} · {room.specs.bedrooms}
                       </p>
                     </div>
-                    <div className="mt-auto flex items-end justify-between gap-3 pt-3 border-t border-line-soft">
-                      <div>
-                        <span className="text-xs text-fg-muted">{isAr ? "من" : "from"} </span>
-                        <span className="font-heading text-2xl font-medium text-gold tabular-nums">
-                          {formatPrice(room.basePricePerNight)}
-                        </span>
-                        <span className="text-xs text-fg-soft">{isAr ? " / ليلة" : " / night"}</span>
+
+                    <div className="mt-auto pt-3 border-t border-line-soft space-y-3">
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <div>
+                          <span className="text-xs text-fg-muted">{isAr ? "من" : "from"} </span>
+                          <span className="font-heading text-2xl font-medium text-gold tabular-nums">
+                            {formatPrice(room.basePricePerNight)}
+                          </span>
+                          <span className="text-xs text-fg-soft">{isAr ? " / ليلة" : " / night"}</span>
+                        </div>
                         {searchDates.nights ? (
-                          <span className="block text-xs text-fg-muted mt-0.5">
+                          <span className="text-xs text-fg-muted tabular-nums">
                             {isAr
                               ? `≈ ${formatPrice(estTotal)} لـ ${searchDates.nights} ليالٍ`
-                              : `≈ ${formatPrice(estTotal)} for ${searchDates.nights} nights`}
+                              : `≈ ${formatPrice(estTotal)} (${searchDates.nights}N)`}
                           </span>
                         ) : null}
                       </div>
-                      <span
-                        className={cn(
-                          "shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-sm font-bold",
-                          booked
-                            ? "border border-line text-fg-muted"
-                            : "bg-gradient-to-r from-gold to-gold-deep text-ink group-hover:brightness-105"
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link
+                          href={viewDetailsHref}
+                          className="min-h-[42px] px-2.5 rounded-xl border border-line bg-raised/65 hover:border-gold hover:bg-raised text-fg text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap transition-colors"
+                        >
+                          {isAr ? "عرض التفاصيل" : "View Details"}
+                        </Link>
+                        {booked ? (
+                          <span
+                            aria-disabled="true"
+                            className="min-h-[42px] px-2.5 rounded-xl border border-line-soft bg-surface text-fg-muted text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-not-allowed"
+                          >
+                            {isAr ? "غير متاحة" : "Unavailable"}
+                          </span>
+                        ) : (
+                          <Link
+                            href={bookNowHref}
+                            className="min-h-[42px] px-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shadow-sm transition-all"
+                          >
+                            <span>{isAr ? "احجز الآن" : "Book Now"}</span>
+                            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+                          </Link>
                         )}
-                      >
-                        {booked ? (isAr ? "غير متاحة" : "Unavailable") : isAr ? "عرض وحجز" : "View & Book"}
-                        {!booked && <ArrowRight className="w-4 h-4 rtl:rotate-180" />}
-                      </span>
+                      </div>
                     </div>
                   </div>
-                </>
-              );
-
-              const cardClass = cn(
-                "group relative flex flex-col rounded-2xl overflow-hidden bg-surface border min-w-[80vw] sm:min-w-0 snap-center shrink-0 sm:shrink transition-all duration-300",
-                booked
-                  ? "border-line-soft opacity-55"
-                  : "border-line hover:border-gold hover:shadow-[0_16px_36px_color-mix(in_srgb,var(--gold)_20%,transparent)] hover:-translate-y-1"
-              );
-
-              return booked ? (
-                <div key={room.id} className={cardClass} aria-disabled="true">
-                  {body}
-                </div>
-              ) : (
-                <Link key={room.id} href={detailUrl} className={cardClass}>
-                  {body}
-                </Link>
+                </article>
               );
             })}
           </div>

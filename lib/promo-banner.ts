@@ -11,14 +11,12 @@ const { WEEKLY, BIWEEKLY, MONTHLY } = BOOKING_POLICY.DURATION_DISCOUNTS;
 const ADVANCE_PERCENT = BOOKING_POLICY.ADVANCE_PAYMENT_PERCENTAGE;
 
 export interface PromoBannerContent {
-  eyebrow: string;
+  sectionLabel: string;
   headlineLead: string;
   headlineAccent: string;
-  sublinePrimary: string;
-  sublineSecondary: string;
+  summary: string;
   ctaPrimary: string;
   ctaSecondary: string;
-  footnote: string;
   whatsappUrl: string;
   propertiesHref: string;
   imageSrc: string;
@@ -32,35 +30,29 @@ export const PROMO_BANNER_CONFIG = {
 } as const;
 
 const EN: PromoBannerContent = {
-  eyebrow: "FLATEL DIRECT STAY OFFER",
-  headlineLead: "STAY LONGER,",
-  headlineAccent: `SAVE UP TO ${MONTHLY.discountPercent}%`,
-  sublinePrimary: `1 TO 4 BHK FURNISHED FLATS IN HYDERABAD · STARTING FROM ${STARTING_PRICE} / NIGHT*`,
-  sublineSecondary: `${WEEKLY.discountPercent}% OFF ${WEEKLY.minNights}+ NIGHTS · ${BIWEEKLY.discountPercent}% OFF ${BIWEEKLY.minNights}+ NIGHTS · ${MONTHLY.discountPercent}% OFF ${MONTHLY.minNights}+ NIGHTS · CONFIRM WITH ${ADVANCE_PERCENT}% ADVANCE`,
-  ctaPrimary: "CHAT ON WHATSAPP",
-  ctaSecondary: "Browse Flats",
-  footnote:
-    "*Long-stay discounts apply automatically on direct bookings. Discounts do not stack with promo codes or membership rates — the highest eligible discount applies.",
+  sectionLabel: "Extended stay offer",
+  headlineLead: "Stay longer, save up to",
+  headlineAccent: `${MONTHLY.discountPercent}%`,
+  summary: `Save ${WEEKLY.discountPercent}% on ${WEEKLY.minNights}+ nights, ${BIWEEKLY.discountPercent}% on ${BIWEEKLY.minNights}+ nights, and ${MONTHLY.discountPercent}% on ${MONTHLY.minNights}+ nights across our 1 to 4 BHK Hyderabad Flatels, starting at ${STARTING_PRICE} a night with ${ADVANCE_PERCENT}% advance.`,
+  ctaPrimary: "Explore Flatels",
+  ctaSecondary: "WhatsApp Us",
   whatsappUrl: WHATSAPP_CONFIG.getUrl(
-    "Hello Flatel Hospitality, I saw your direct stay offer (up to 25% off on extended stays) on the website. Please share availability and rates."
+    "Hello Flatel Hospitality, I saw your extended stay offer (up to 25% off) on the website. Please share availability and rates."
   ),
   propertiesHref: "/properties",
   imageSrc: PROMO_BANNER_CONFIG.imageSrc,
-  imageAlt: "Furnished Flatel residence living room overlooking Old City Hyderabad at sunset",
+  imageAlt: "Furnished Flatel residence living room overlooking Hyderabad at sunset",
 };
 
 const AR: PromoBannerContent = {
-  eyebrow: "عرض الحجز المباشر من فلاتيل",
-  headlineLead: "أقِم لفترة أطول،",
-  headlineAccent: `ووفّر حتى ${MONTHLY.discountPercent}٪`,
-  sublinePrimary: `شقق مفروشة من ١ إلى ٤ غرف في حيدر أباد · تبدأ من ${STARTING_PRICE} / ليلة*`,
-  sublineSecondary: `خصم ${WEEKLY.discountPercent}٪ لـ ${WEEKLY.minNights}+ ليالٍ · ${BIWEEKLY.discountPercent}٪ لـ ${BIWEEKLY.minNights}+ ليلة · ${MONTHLY.discountPercent}٪ لـ ${MONTHLY.minNights}+ ليلة · تأكيد الحجز بدفعة ${ADVANCE_PERCENT}٪ فقط`,
-  ctaPrimary: "تحدث معنا عبر واتساب",
-  ctaSecondary: "تصفح الشقق",
-  footnote:
-    "*تُطبق خصومات الإقامة الطويلة تلقائياً على الحجوزات المباشرة. لا تُجمع الخصومات مع أكواد العروض أو العضوية — يُطبق الخصم الأعلى تلقائياً.",
+  sectionLabel: "عرض الإقامة الطويلة من فلاتيل",
+  headlineLead: "أقِم لفترة أطول، ووفّر حتى",
+  headlineAccent: `${MONTHLY.discountPercent}٪`,
+  summary: `وفّر ${WEEKLY.discountPercent}٪ لـ ${WEEKLY.minNights}+ ليالٍ، و${BIWEEKLY.discountPercent}٪ لـ ${BIWEEKLY.minNights}+ ليلة، و${MONTHLY.discountPercent}٪ لـ ${MONTHLY.minNights}+ ليلة في شقق فلاتيل بحيدر أباد، ابتداءً من ${STARTING_PRICE} لليلة بعربون ${ADVANCE_PERCENT}٪ فقط.`,
+  ctaPrimary: "استكشف الشقق",
+  ctaSecondary: "تواصل عبر واتساب",
   whatsappUrl: WHATSAPP_CONFIG.getUrl(
-    "مرحباً ضيافة فلاتيل، شاهدت عرض الإقامة المباشرة (خصم حتى ٢٥٪) على الموقع. يرجى مشاركة التوفر والأسعار."
+    "مرحباً ضيافة فلاتيل، شاهدت عرض الإقامة الطويلة (خصم حتى ٢٥٪) على الموقع. يرجى مشاركة التوفر والأسعار."
   ),
   propertiesHref: "/ar/properties",
   imageSrc: PROMO_BANNER_CONFIG.imageSrc,

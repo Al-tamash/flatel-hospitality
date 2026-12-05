@@ -14,6 +14,8 @@ import {
   Clock3,
   CreditCard,
   MapPin,
+  Minus,
+  Plus,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -22,6 +24,8 @@ import { getBranchBySlug, BRAND_NAME } from "@/lib/constants";
 import { calculateFlatelPrice, type FareCalculationResult } from "@/lib/pricing";
 import { WELCOME_PROMO, getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
 import { PromoCodeBox } from "@/components/booking/promo-code-box";
+import { PurposeServices } from "@/components/rooms/purpose-services";
+import { pruneAddonsForPurpose, type PurposeId } from "@/lib/purpose/purpose-services";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -88,6 +92,23 @@ function getNights(checkIn: string, checkOut: string) {
   return Math.round((end - start) / 86_400_000);
 }
 
+function formatLocalYmd(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysToYmd(ymd: string, days: number): string {
+  const parsed = Date.parse(`${ymd}T12:00:00Z`);
+  if (!Number.isFinite(parsed)) return ymd;
+  const next = new Date(parsed + days * 86_400_000);
+  const y = next.getUTCFullYear();
+  const m = String(next.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(next.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 interface CheckoutViewProps {
   locale?: Locale;
 }
@@ -117,7 +138,36 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
       : "accommodation_only";
   const addonsParam = searchParams.get("addons") || "";
   const promoParam = searchParams.get("promo");
-  const nights = getNights(checkInParam, checkOutParam);
+  const initialAdults = Number.isFinite(adultsParam) && adultsParam >= 1 ? adultsParam : 2;
+  const initialKids = Number.isFinite(kidsParam) && kidsParam >= 0 ? kidsParam : 0;
+  const hasExplicitDates = getNights(checkInParam, checkOutParam) > 0;
+  const hasExplicitPurpose = Boolean(rawPurpose && ["medical", "wedding", "tourism", "corporate", "family", "accommodation_only"].includes(rawPurpose));
+
+  const [checkInDate, setCheckInDate] = React.useState(checkInParam);
+  const [checkOutDate, setCheckOutDate] = React.useState(checkOutParam);
+  const [todayYmd, setTodayYmd] = React.useState("");
+  const [datesDefaulted, setDatesDefaulted] = React.useState(false);
+  const [datesEditorOpen, setDatesEditorOpen] = React.useState(!hasExplicitDates);
+  const [adultsCount, setAdultsCount] = React.useState(initialAdults);
+  const [kidsCount, setKidsCount] = React.useState(initialKids);
+  const [purpose, setPurpose] = React.useState<PurposeId | "accommodation_only">(purposeParam);
+  const [servicesEditorOpen, setServicesEditorOpen] = React.useState(!hasExplicitPurpose);
+  const [availabilityStatus, setAvailabilityStatus] = React.useState<"idle" | "checking" | "available" | "booked">("idle");
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const today = formatLocalYmd(new Date());
+      setTodayYmd(today);
+      if (!checkInParam || !checkOutParam || getNights(checkInParam, checkOutParam) <= 0) {
+        setCheckInDate(today);
+        setCheckOutDate(addDaysToYmd(today, 1));
+        setDatesDefaulted(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [checkInParam, checkOutParam]);
+
+  const nights = getNights(checkInDate, checkOutDate);
   const areDatesValid = nights > 0;
 
   const [room, setRoom] = React.useState<RoomDetail | null>(() =>
@@ -150,6 +200,46 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
   const [activeAddonIds, setActiveAddonIds] = React.useState<string[]>(() =>
     addonsParam ? addonsParam.split(",").filter(Boolean) : []
   );
+
+  const handleSelectPurpose = (next: PurposeId | "accommodation_only") => {
+    setPurpose(next);
+    setActiveAddonIds((current) => pruneAddonsForPurpose(current, next));
+  };
+
+  const handleToggleAddon = (id: string) => {
+    setActiveAddonIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    );
+  };
+
+  const maxAllowedAdults = room?.maxAdults ?? 12;
+  const maxAllowedChildren = room?.maxChildren ?? 6;
+  const isOverCapacity = Boolean(room && (adultsCount > maxAllowedAdults || kidsCount > maxAllowedChildren));
+
+  React.useEffect(() => {
+    if (!room?.slug || !areDatesValid) return;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) setAvailabilityStatus("checking");
+    });
+    const q = new URLSearchParams({
+      unitId: room.slug,
+      checkIn: checkInDate,
+      checkOut: checkOutDate,
+    });
+    fetch(`/api/bookings/availability?${q.toString()}`, { signal: controller.signal })
+      .then((res) => res.json())
+      .then((data: { success?: boolean; available?: boolean }) => {
+        if (controller.signal.aborted) return;
+        setAvailabilityStatus(data.success && data.available === false ? "booked" : "available");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailabilityStatus("idle");
+      });
+    return () => controller.abort();
+  }, [room?.slug, checkInDate, checkOutDate, areDatesValid]);
+
+  const effectiveAvailability = room?.slug && areDatesValid ? availabilityStatus : "idle";
 
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -242,14 +332,14 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
 
   const editUrl = React.useMemo(() => {
     const params = new URLSearchParams();
-    if (checkInParam) params.set("checkIn", checkInParam);
-    if (checkOutParam) params.set("checkOut", checkOutParam);
-    params.set("adults", String(adultsParam));
-    if (kidsParam > 0) params.set("kids", String(kidsParam));
-    if (purposeParam !== "accommodation_only") params.set("purpose", purposeParam);
+    if (checkInDate) params.set("checkIn", checkInDate);
+    if (checkOutDate) params.set("checkOut", checkOutDate);
+    params.set("adults", String(adultsCount));
+    if (kidsCount > 0) params.set("kids", String(kidsCount));
+    if (purpose !== "accommodation_only") params.set("purpose", purpose);
     if (activeAddonIds.length) params.set("addons", activeAddonIds.join(","));
     return `${basePath}/properties/${room?.slug || propertySlug}?${params.toString()}`;
-  }, [basePath, checkInParam, checkOutParam, adultsParam, kidsParam, purposeParam, activeAddonIds, room?.slug, propertySlug]);
+  }, [basePath, checkInDate, checkOutDate, adultsCount, kidsCount, purpose, activeAddonIds, room?.slug, propertySlug]);
 
   const selectedAddonList = React.useMemo(
     () =>
@@ -274,14 +364,14 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
   const activePromo = React.useMemo(() => resolvePromoCode(appliedPromoCode), [appliedPromoCode]);
 
   const fareResult = React.useMemo(() => {
-    if (!room || !areDatesValid || adultsParam < 1 || kidsParam < 0) return EMPTY_FARE;
+    if (!room || !areDatesValid || adultsCount < 1 || kidsCount < 0) return EMPTY_FARE;
     try {
       return calculateFlatelPrice({
         nights,
         basePricePerNight: getPromoListPricePerNight(room.basePricePerNight),
         baseAdults: room.baseAdults,
-        selectedAdults: adultsParam,
-        selectedKids: kidsParam,
+        selectedAdults: adultsCount,
+        selectedKids: kidsCount,
         extraPersonFee: room.extraPersonFeePerNight,
         selectedPaidAddons: selectedAddonList.filter((addon) => addon.price > 0),
         promoDiscountRate: activePromo?.discountRate,
@@ -290,7 +380,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
     } catch {
       return EMPTY_FARE;
     }
-  }, [room, areDatesValid, nights, adultsParam, kidsParam, selectedAddonList, activeMember, activePromo]);
+  }, [room, areDatesValid, nights, adultsCount, kidsCount, selectedAddonList, activeMember, activePromo]);
 
   const handleApplyMember = async () => {
     const code = memberCode.trim();
@@ -307,7 +397,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
       const response = await fetch("/api/membership/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, email, phone, stayStart: checkInParam }),
+        body: JSON.stringify({ code, email, phone, stayStart: checkInDate }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.success) {
@@ -339,7 +429,8 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
     }
     if (!agreeTerms) nextErrors.terms = locale === "ar" ? "يرجى الموافقة على شروط الإلغاء والدفع للمتابعة." : "Please acknowledge the cancellation and payment terms.";
     if (!areDatesValid) nextErrors.dates = locale === "ar" ? "يرجى اختيار تواريخ وصول ومغادرة صحيحة." : "Choose valid check-in and check-out dates before continuing.";
-    if (!room || adultsParam < 1 || kidsParam < 0) nextErrors.booking = locale === "ar" ? "يرجى التحقق من الشقة وعدد الضيوف المختار." : "Review your property and guest selection.";
+    if (effectiveAvailability === "booked") nextErrors.dates = locale === "ar" ? "هذه الشقة محجوزة في التواريخ المختارة. يرجى اختيار تواريخ أخرى." : "This residence is booked for the selected dates. Please choose other dates.";
+    if (!room || adultsCount < 1 || kidsCount < 0 || isOverCapacity) nextErrors.booking = locale === "ar" ? "يرجى التحقق من الشقة وعدد الضيوف المختار." : "Review your property and guest selection.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -406,11 +497,11 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           unitId: room.slug,
-          checkInDate: checkInParam,
-          checkOutDate: checkOutParam,
-          adultsCount: adultsParam,
-          kidsCount: kidsParam,
-          stayPurpose: purposeParam,
+          checkInDate: checkInDate,
+          checkOutDate: checkOutDate,
+          adultsCount: adultsCount,
+          kidsCount: kidsCount,
+          stayPurpose: purpose,
           selectedAddons: selectedAddonList,
           memberCode: activeMember?.code,
           promoCode: activePromo?.normalized,
@@ -495,7 +586,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
     tourism: locale === "ar" ? "إقامة سياحية واستكشاف" : "Wanderer",
     corporate: locale === "ar" ? "إقامة عمل وشركات" : "Corporate stay",
     family: locale === "ar" ? "إجازة عائلية" : "Family stay",
-  }[purposeParam];
+  }[purpose];
 
   const summaryContent = (
     <>
@@ -524,11 +615,11 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
       <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-line-soft py-4 text-sm">
         <div>
           <p className="text-xs text-muted-foreground">{locale === "ar" ? "تسجيل الوصول · ١١ ص - ١ ظ" : "Check-in · 11 AM–1 PM"}</p>
-          <p className="mt-1 flex items-center gap-2 text-foreground"><CalendarDays className="h-4 w-4 text-primary" />{formatStayDate(checkInParam, locale)}</p>
+          <p className="mt-1 flex items-center gap-2 text-foreground"><CalendarDays className="h-4 w-4 text-primary" />{formatStayDate(checkInDate, locale)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{locale === "ar" ? "تسجيل المغادرة · ١١ صباحاً" : "Check-out · 11 AM"}</p>
-          <p className="mt-1 flex items-center gap-2 text-foreground"><CalendarDays className="h-4 w-4 text-primary" />{formatStayDate(checkOutParam, locale)}</p>
+          <p className="mt-1 flex items-center gap-2 text-foreground"><CalendarDays className="h-4 w-4 text-primary" />{formatStayDate(checkOutDate, locale)}</p>
         </div>
         <div className="flex items-center gap-2 text-foreground">
           <Clock3 className="h-4 w-4 text-primary" />
@@ -539,15 +630,15 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
         <div className="flex items-center gap-2 text-foreground">
           <Users className="h-4 w-4 text-primary" />
           {locale === "ar"
-            ? `${adultsParam} بالغين${kidsParam > 0 ? ` · ${kidsParam} أطفال` : ""}`
-            : `${adultsParam} ${adultsParam === 1 ? "adult" : "adults"}${kidsParam > 0 ? ` · ${kidsParam} children` : ""}`}
+            ? `${adultsCount} بالغين${kidsCount > 0 ? ` · ${kidsCount} أطفال` : ""}`
+            : `${adultsCount} ${adultsCount === 1 ? "adult" : "adults"}${kidsCount > 0 ? ` · ${kidsCount} children` : ""}`}
         </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between text-sm">
         <span className="text-muted-foreground">{selectedPurpose}</span>
         <Link href={editUrl} className="min-h-10 inline-flex items-center text-sm font-medium text-primary underline underline-offset-4 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          {locale === "ar" ? "تعديل" : "Change"}
+          {locale === "ar" ? "عرض الشقة" : "View residence"}
         </Link>
       </div>
 
@@ -744,6 +835,179 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
               </div>
             )}
             <form onSubmit={handleProceedToPayment} noValidate className="rounded-xl border border-border bg-card p-5 sm:p-7">
+              <div className="mb-6 rounded-xl border border-line-soft bg-surface/70 p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-heading text-lg text-foreground">
+                      {locale === "ar" ? "تواريخ الإقامة والضيوف" : "Stay dates & guests"}
+                    </h2>
+                    {!datesEditorOpen && (
+                      <p className="mt-1 text-xs sm:text-sm text-muted-foreground tabular-nums">
+                        {formatStayDate(checkInDate, locale)} – {formatStayDate(checkOutDate, locale)}
+                        {" · "}
+                        {areDatesValid
+                          ? (locale === "ar" ? `${nights} ${nights === 1 ? "ليلة" : "ليال"}` : `${nights} ${nights === 1 ? "night" : "nights"}`)
+                          : (locale === "ar" ? "تواريخ غير صالحة" : "Invalid dates")}
+                        {" · "}
+                        {locale === "ar"
+                          ? `${adultsCount} بالغين${kidsCount > 0 ? ` · ${kidsCount} أطفال` : ""}`
+                          : `${adultsCount} ${adultsCount === 1 ? "adult" : "adults"}${kidsCount > 0 ? ` · ${kidsCount} ${kidsCount === 1 ? "child" : "children"}` : ""}`}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDatesEditorOpen((prev) => !prev)}
+                    className="min-h-9 px-3 rounded-lg border border-line bg-surface hover:border-gold text-xs font-semibold text-primary transition-colors cursor-pointer"
+                  >
+                    {datesEditorOpen
+                      ? (locale === "ar" ? "تم" : "Done")
+                      : (locale === "ar" ? "تعديل" : "Edit")}
+                  </button>
+                </div>
+
+                {datesEditorOpen && (
+                  <>
+                    {datesDefaulted && (
+                      <p className="text-xs text-muted-foreground">
+                        {locale === "ar"
+                          ? "تم تحديد الليلة افتراضياً (ليلة واحدة) — يمكنك تعديل تواريخ الوصول والمغادرة أدناه."
+                          : "Defaulted to tonight (1 night) — adjust your check-in or check-out dates below if needed."}
+                      </p>
+                    )}
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="checkout-checkin" className="text-xs font-medium text-muted-foreground">
+                          {locale === "ar" ? "تاريخ الوصول" : "Check-in"}
+                        </label>
+                        <input
+                          id="checkout-checkin"
+                          type="date"
+                          min={todayYmd || undefined}
+                          value={checkInDate}
+                          onChange={(e) => {
+                            const nextIn = e.target.value;
+                            setCheckInDate(nextIn);
+                            setDatesDefaulted(false);
+                            if (nextIn && (!checkOutDate || getNights(nextIn, checkOutDate) <= 0)) {
+                              setCheckOutDate(addDaysToYmd(nextIn, 1));
+                            }
+                            setErrors((current) => ({ ...current, dates: "" }));
+                          }}
+                          className={cn(fieldClass("dates"), "mt-1.5 min-h-11 text-sm")}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="checkout-checkout" className="text-xs font-medium text-muted-foreground">
+                          {locale === "ar" ? "تاريخ المغادرة" : "Check-out"}
+                        </label>
+                        <input
+                          id="checkout-checkout"
+                          type="date"
+                          min={checkInDate ? addDaysToYmd(checkInDate, 1) : todayYmd || undefined}
+                          value={checkOutDate}
+                          onChange={(e) => {
+                            setCheckOutDate(e.target.value);
+                            setDatesDefaulted(false);
+                            setErrors((current) => ({ ...current, dates: "" }));
+                          }}
+                          className={cn(fieldClass("dates"), "mt-1.5 min-h-11 text-sm")}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-lg border border-border bg-secondary px-3 py-2">
+                        <div>
+                          <span className="block text-xs font-medium text-foreground">
+                            {locale === "ar" ? "البالغون" : "Adults"}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {locale === "ar" ? `الحد الأقصى ${maxAllowedAdults}` : `Max ${maxAllowedAdults}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAdultsCount((v) => Math.max(1, v - 1))}
+                            disabled={adultsCount <= 1 || isBusy}
+                            aria-label={locale === "ar" ? "تقليل البالغين" : "Decrease adults"}
+                            className="h-9 w-9 rounded-lg border border-line bg-surface text-fg hover:border-gold disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-sm font-semibold tabular-nums">{adultsCount}</span>
+                          <button
+                            type="button"
+                            onClick={() => setAdultsCount((v) => Math.min(maxAllowedAdults, v + 1))}
+                            disabled={adultsCount >= maxAllowedAdults || isBusy}
+                            aria-label={locale === "ar" ? "زيادة البالغين" : "Increase adults"}
+                            className="h-9 w-9 rounded-lg border border-line bg-surface text-fg hover:border-gold disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between rounded-lg border border-border bg-secondary px-3 py-2">
+                        <div>
+                          <span className="block text-xs font-medium text-foreground">
+                            {locale === "ar" ? "الأطفال" : "Children"}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {locale === "ar" ? `الحد الأقصى ${maxAllowedChildren}` : `Max ${maxAllowedChildren}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setKidsCount((v) => Math.max(0, v - 1))}
+                            disabled={kidsCount <= 0 || isBusy}
+                            aria-label={locale === "ar" ? "تقليل الأطفال" : "Decrease children"}
+                            className="h-9 w-9 rounded-lg border border-line bg-surface text-fg hover:border-gold disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-sm font-semibold tabular-nums">{kidsCount}</span>
+                          <button
+                            type="button"
+                            onClick={() => setKidsCount((v) => Math.min(maxAllowedChildren, v + 1))}
+                            disabled={kidsCount >= maxAllowedChildren || isBusy}
+                            aria-label={locale === "ar" ? "زيادة الأطفال" : "Increase children"}
+                            className="h-9 w-9 rounded-lg border border-line bg-surface text-fg hover:border-gold disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isOverCapacity && (
+                  <p role="alert" className="flex items-center gap-2 rounded-lg border border-rose-400/50 bg-rose-950/30 px-3 py-2 text-xs text-rose-200">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
+                    <span>
+                      {locale === "ar"
+                        ? `تجاوز الحد المسموح لهذه الشقة (الحد الأقصى ${maxAllowedAdults} بالغين و${maxAllowedChildren} أطفال).`
+                        : `Guest count exceeds this residence's limit (max ${maxAllowedAdults} adults, ${maxAllowedChildren} children).`}
+                    </span>
+                  </p>
+                )}
+
+                {effectiveAvailability === "booked" && (
+                  <p role="alert" className="flex items-center gap-2 rounded-lg border border-rose-400/50 bg-rose-950/30 px-3 py-2 text-xs text-rose-200">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
+                    <span>
+                      {locale === "ar"
+                        ? "هذه الشقة محجوزة في التواريخ المختارة. يرجى اختيار تواريخ أخرى."
+                        : "This residence is already booked for these dates. Please choose different dates."}
+                    </span>
+                  </p>
+                )}
+              </div>
+
               <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-line-soft pb-4">
                 <h2 id="guest-heading" className="font-heading text-foreground heading-sub">{dict.checkout.guestDetails}</h2>
                 <p className="text-xs text-muted-foreground">{locale === "ar" ? "الحقول الإلزامية مميزة بـ *" : "Required fields are marked *"}</p>
@@ -873,6 +1137,58 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
                   {memberCheck.status === "error" && <p role="alert" className="mt-2 text-sm text-rose-300">{memberCheck.message}</p>}
                 </div>
 
+                <div className="border-t border-line-soft pt-5">
+                  {servicesEditorOpen ? (
+                    <>
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                          {locale === "ar" ? "الخدمات والغرض من الإقامة" : "Stay purpose & services"}
+                        </span>
+                        {hasExplicitPurpose && (
+                          <button
+                            type="button"
+                            onClick={() => setServicesEditorOpen(false)}
+                            className="min-h-8 px-2.5 rounded-lg border border-line bg-surface hover:border-gold text-xs font-semibold text-primary transition-colors cursor-pointer"
+                          >
+                            {locale === "ar" ? "إخفاء" : "Done"}
+                          </button>
+                        )}
+                      </div>
+                      <PurposeServices
+                        selectedPurposeId={purpose}
+                        selectedAddonIds={activeAddonIds}
+                        onSelectPurpose={handleSelectPurpose}
+                        onToggleAddon={handleToggleAddon}
+                      />
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {locale === "ar"
+                          ? "تُدفع الخدمات المختارة كاملة الآن مع العربون، وهي غير قابلة للاسترداد."
+                          : "Selected paid services are paid in full now alongside your 20% stay advance (non-refundable)."}
+                      </p>
+                    </>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-soft bg-surface/70 px-4 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{selectedPurpose}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {selectedAddonList.length > 0
+                            ? (locale === "ar"
+                                ? `${selectedAddonList.length} خدمات إضافية مختارة (${formatMoney(fareResult.addonsTotal)})`
+                                : `${selectedAddonList.length} add-on ${selectedAddonList.length === 1 ? "service" : "services"} selected (${formatMoney(fareResult.addonsTotal)})`)
+                            : (locale === "ar" ? "لا توجد خدمات إضافية مدفوعة مختارة" : "No paid add-on services selected")}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setServicesEditorOpen(true)}
+                        className="min-h-9 px-3 rounded-lg border border-line bg-surface hover:border-gold text-xs font-semibold text-primary transition-colors cursor-pointer"
+                      >
+                        {locale === "ar" ? "تعديل الخدمات" : "Edit services"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div>
                   <label htmlFor="specialRequests" className="text-sm font-medium text-foreground">
                     {dict.checkout.specialRequests}
@@ -918,7 +1234,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
                 <div className="border-t border-line-soft pt-5">
                   <button
                     type="submit"
-                    disabled={isBusy || !areDatesValid || fareResult.advancePayable <= 0}
+                    disabled={isBusy || !areDatesValid || isOverCapacity || effectiveAvailability === "booked" || fareResult.advancePayable <= 0}
                     className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-fg-faint disabled:text-fg"
                   >
                     <CreditCard className="h-5 w-5" />
