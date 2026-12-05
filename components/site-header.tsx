@@ -29,6 +29,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { ARABIC_BRANCH_OVERLAYS } from "@/components/branch-hub";
 import { StaggerIn } from "@/components/motion/stagger-in";
+import { PromoAnnouncementBar } from "@/components/promo-announcement-bar";
 
 // Branch navigation metadata with descriptions and specs
 const BRANCH_ITEMS = [
@@ -221,6 +222,7 @@ function SiteHeaderContent() {
 
   return (
     <>
+      <PromoAnnouncementBar isAr={isAr} />
       <header
         className={cn(
           "sticky top-0 z-40 w-full transition-colors duration-200 select-none",

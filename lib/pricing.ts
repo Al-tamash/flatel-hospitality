@@ -22,17 +22,22 @@ export interface CalculateFareInput {
   selectedPaidAddons?: SelectedPaidAddon[];
   /**
    * Verified Flatel member discount on the base rent (e.g. 0.10). It is a floor, not an
-   * extra: the guest gets whichever is higher of this and the duration discount.
+   * extra: the guest gets whichever is higher of this, duration, and promo discount.
    */
   memberDiscountRate?: number;
+  /**
+   * Verified promo code discount on the base rent (e.g. 0.10 for WELCOME DEAR).
+   * Non-stacking: the guest receives whichever single discount is highest.
+   */
+  promoDiscountRate?: number;
 }
 
 export interface FareCalculationResult {
   nights: number;
   standardBaseRent: number;
   discountRate: number; // 0, 0.10, 0.15, or 0.25
-  /** What set `discountRate`: the stay length, the member rate, or nothing. */
-  discountSource: "duration" | "member" | null;
+  /** What set `discountRate`: the stay length, the member rate, a promo code, or nothing. */
+  discountSource: "duration" | "member" | "promo" | null;
   baseRentDiscount: number;
   baseRent: number; // discounted base rent
   extraAdults: number;
@@ -98,6 +103,12 @@ export function calculateFlatelPrice(input: CalculateFareInput): FareCalculation
   }
 
   let discountSource: FareCalculationResult["discountSource"] = discountRate > 0 ? "duration" : null;
+  const promoRate = Math.min(Math.max(input.promoDiscountRate ?? 0, 0), 0.5);
+  if (promoRate > discountRate) {
+    discountRate = promoRate;
+    discountSource = "promo";
+  }
+
   const memberRate = Math.min(Math.max(input.memberDiscountRate ?? 0, 0), 0.5);
   if (memberRate > discountRate) {
     discountRate = memberRate;

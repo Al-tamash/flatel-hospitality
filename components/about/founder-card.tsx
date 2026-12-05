@@ -12,7 +12,7 @@ export function FounderPortrait({ size, name }: { size: number; name: string }) 
     >
       <div className="relative h-full w-full overflow-hidden rounded-full bg-canvas flex items-center justify-center">
         {FOUNDER_PHOTO ? (
-          <Image src={FOUNDER_PHOTO} alt={name} fill sizes={`${size}px`} className="object-cover" />
+          <Image src={FOUNDER_PHOTO} alt={name} fill sizes={`${size}px`} className="object-cover object-top" />
         ) : (
           <span
             className="font-heading font-semibold text-gold leading-none"

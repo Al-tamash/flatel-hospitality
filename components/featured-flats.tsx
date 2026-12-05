@@ -316,32 +316,19 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
     <section
       id="flats"
       className={cn(
-        "relative w-full bg-canvas text-fg pt-6 sm:pt-8 pb-14 sm:pb-16 lg:pb-20 scroll-mt-16 sm:scroll-mt-20 overflow-hidden",
+        "relative w-full bg-canvas text-fg pt-8 sm:pt-10 pb-8 sm:pb-10 scroll-mt-16 sm:scroll-mt-20 overflow-hidden",
         className
       )}
       aria-labelledby="featured-flats-heading"
     >
-      {/* Ambient Golden Lighting + Signature Gold Lattice Backdrop */}
-      <div
-        className="absolute inset-0 bg-gold-lattice opacity-[0.14] [mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_95%)]"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[450px] bg-ambient-gold-glow pointer-events-none"
-        aria-hidden="true"
-      />
-
       <div id="properties" className="sr-only" aria-hidden="true" />
       <div className="relative container-page z-10">
         {/* Header + one filter row */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 lg:gap-8 mb-6">
           <div className="max-w-xl">
-            <span className="text-xs sm:text-sm font-sans font-semibold tracking-[0.14em] text-gold uppercase">
-              {isAr ? "إقامات فندقية مختارة بعناية" : "HANDPICKED RESIDENCES"}
-            </span>
             <h2
               id="featured-flats-heading"
-              className="mt-2 font-heading text-fg heading-section"
+              className="font-heading text-fg heading-section"
             >
               {isAr ? (
                 <>
@@ -498,8 +485,10 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
               if (searchDates.checkOut) queryParams.set("checkOut", searchDates.checkOut);
               if (searchDates.adults) queryParams.set("adults", searchDates.adults.toString());
               if (searchDates.kids) queryParams.set("kids", searchDates.kids.toString());
-              if (!hasDates) queryParams.set("pickDates", "1");
-              const detailUrl = `${localePrefix}/properties/${room.slug}?${queryParams.toString()}`;
+              const qs = queryParams.toString();
+              const detailUrl = qs
+                ? `${localePrefix}/properties/${room.slug}?${qs}`
+                : `${localePrefix}/properties/${room.slug}`;
 
               const estTotal = room.basePricePerNight * (searchDates.nights || 1);
 

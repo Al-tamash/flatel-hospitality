@@ -30,8 +30,8 @@ export const FEATURED_PURPOSES = [
     titleAr: "السياحة العلاجية (Medistay)",
     imageUrl: "/images/purposes/stay-medistay.jpg",
     href: "/stays/medical",
-    description: "Free monitoring devices, clinical furniture, 24/7 emergency support & post-operative concierge.",
-    descriptionAr: "أجهزة مراقبة طبية وأثاث سريري مجاني ودعم طوارئ على مدار الساعة.",
+    description: "Private kitchens for patient meals, wheelchair support on request, and Hyderabad hospital travel info.",
+    descriptionAr: "مطابخ خاصة لوجبات المرضى، دعم كراسي متحركة عند الطلب، ومعلومات التنقل لمستشفيات حيدر أباد.",
   },
   {
     id: "tourism",
@@ -56,7 +56,7 @@ export function HeroFeaturedCards({ className }: HeroFeaturedCardsProps) {
 
   return (
     <div
-      className={cn("w-full select-none", className)}
+      className={cn("w-full", className)}
       aria-label="FLATEL Stay Categories"
     >
       <div className="flex md:grid md:grid-cols-3 gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 pb-1 md:pb-0 no-scrollbar">
@@ -90,12 +90,17 @@ export function HeroFeaturedCards({ className }: HeroFeaturedCardsProps) {
               </div>
             </div>
 
-            {/* Clean Editorial Bottom Label */}
-            <div className="px-4 py-3.5 min-h-[3.75rem] flex items-center justify-between gap-2 border-t border-line-soft">
-              <span className="text-sm sm:text-base font-semibold text-fg group-hover:text-gold transition-colors leading-tight line-clamp-2">
-                {isAr ? card.titleAr : card.title}
-              </span>
-              <ChevronRight className="w-4 h-4 text-gold shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+            {/* Clean Editorial Bottom Label + 1-line description */}
+            <div className="px-4 py-3.5 flex items-start justify-between gap-2.5 border-t border-line-soft flex-1">
+              <div className="min-w-0">
+                <span className="block text-sm sm:text-base font-semibold text-fg group-hover:text-gold transition-colors leading-tight">
+                  {isAr ? card.titleAr : card.title}
+                </span>
+                <p className="mt-1 text-xs text-fg-soft leading-relaxed line-clamp-2">
+                  {isAr ? card.descriptionAr : card.description}
+                </p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gold shrink-0 mt-0.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
             </div>
           </Link>
         ))}

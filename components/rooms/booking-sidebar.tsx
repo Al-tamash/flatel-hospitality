@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { format, addDays, isBefore, startOfToday, differenceInCalendarDays } from "date-fns";
 import {
@@ -20,6 +21,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { RoomDetail, FacilityAddon, ALL_MASTER_ADDONS } from "@/lib/mock-rooms";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 import { calculateFlatelPrice } from "@/lib/pricing";
+import { WELCOME_PROMO, getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
+import { PromoCodeBox } from "@/components/booking/promo-code-box";
 import { cn } from "@/lib/utils";
 import { getPurposeLabel, isPurposeId } from "@/lib/purpose/purpose-services";
 import { buildAddonSummary } from "@/lib/booking/addon-summary";
@@ -115,6 +118,7 @@ export function BookingSidebar({
   const [internalChildrenCount, setInternalChildrenCount] = React.useState<number>(0);
   const [dateError, setDateError] = React.useState<string | null>(null);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = React.useState(false);
+  const [appliedPromoCode, setAppliedPromoCode] = React.useState<string | null>(WELCOME_PROMO.code);
 
   const checkIn = controlledCheckIn !== undefined ? controlledCheckIn : internalCheckIn;
   const checkOut = controlledCheckOut !== undefined ? controlledCheckOut : internalCheckOut;
@@ -171,14 +175,8 @@ export function BookingSidebar({
     };
   }, [openDropdown]);
 
-  React.useEffect(() => {
-    if (!autoOpenCheckIn) return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("reservation-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      setOpenDropdown("checkIn");
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [autoOpenCheckIn]);
+  // Do not auto-open the check-in calendar popover on initial page load so controls stay unobstructed.
+  void autoOpenCheckIn;
 
 
   // Night calculation: differenceInCalendarDays (check-out date is never billed as an extra night)
@@ -212,7 +210,15 @@ export function BookingSidebar({
     );
   }, [allAvailableAddons, selectedAddonIds]);
 
-  // PRD Dynamic Pricing Calculation
+  // Rack/list price per night so 10% WELCOME DEAR discount lands cleanly on the target net rate
+  const listPricePerNight = React.useMemo(
+    () => getPromoListPricePerNight(room.basePricePerNight),
+    [room.basePricePerNight]
+  );
+
+  const activePromo = React.useMemo(() => resolvePromoCode(appliedPromoCode), [appliedPromoCode]);
+
+  // PRD Dynamic Pricing Calculation (with WELCOME DEAR promo support)
   const fareResult = React.useMemo(() => {
     const validPaidAddons = activeAddons
       .filter((a): a is FacilityAddon & { price: number } => typeof a.price === "number")
@@ -225,14 +231,21 @@ export function BookingSidebar({
 
     return calculateFlatelPrice({
       nights: totalNights,
-      basePricePerNight: room.basePricePerNight,
+      basePricePerNight: listPricePerNight,
       baseAdults: room.baseAdults || 2,
       selectedAdults: adults,
       selectedKids: childrenCount,
       extraPersonFee: room.extraPersonFeePerNight || 500,
       selectedPaidAddons: validPaidAddons,
+      promoDiscountRate: activePromo?.discountRate,
     });
-  }, [totalNights, room, adults, childrenCount, activeAddons]);
+  }, [totalNights, listPricePerNight, room, adults, childrenCount, activeAddons, activePromo]);
+
+  const effectiveNightlyPrice =
+    fareResult.discountRate > 0
+      ? Math.round(listPricePerNight * (1 - fareResult.discountRate))
+      : listPricePerNight;
+  const activeDiscountPercent = Math.round(fareResult.discountRate * 100);
 
   // Add-ons are chosen in the flat page's services section; the panel only summarises them
   const addonSummary = buildAddonSummary({
@@ -252,15 +265,21 @@ export function BookingSidebar({
       type="button"
       onClick={scrollToPurposeServices}
       className={cn(
-        "w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold text-start transition-colors cursor-pointer",
-        addonSummary.hasSelection
-          ? "bg-gold/10 border-gold/60 text-fg hover:border-gold"
-          : "bg-surface border-line text-gold hover:border-gold"
+        "w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium text-start transition-colors cursor-pointer",
+        addonSummary.hasSelection || (activePurposeLabel && selectedPurposeId !== "accommodation_only")
+          ? "bg-gold/10 border-gold/50 text-fg hover:border-gold"
+          : "bg-surface/80 border-line text-fg-soft hover:border-gold hover:text-gold"
       )}
     >
       <span className="flex items-center gap-1.5 min-w-0">
         <ConciergeBell className="w-3.5 h-3.5 text-gold shrink-0" />
-        <span className="truncate">{addonSummary.label}</span>
+        <span className="truncate">
+          {addonSummary.hasSelection
+            ? addonSummary.label
+            : activePurposeLabel && selectedPurposeId !== "accommodation_only"
+              ? `${activePurposeLabel.split("—")[0].trim()} · ${addonSummary.label}`
+              : addonSummary.label}
+        </span>
       </span>
     </button>
   );
@@ -303,6 +322,12 @@ export function BookingSidebar({
       query.set("addons", selectedAddonIds.join(","));
     }
 
+    if (activePromo) {
+      query.set("promo", activePromo.normalized);
+    } else {
+      query.set("promo", "none");
+    }
+
     const targetUrl = `${basePath}/checkout?${query.toString()}`;
     router.push(targetUrl);
   };
@@ -331,36 +356,47 @@ export function BookingSidebar({
     <aside
       ref={panelRef}
       id="booking-panel"
-      className="w-full rounded-3xl border border-line bg-raised/75 p-5 sm:p-6 shadow-2xl lg:backdrop-blur-md"
+      className="w-full rounded-2xl border border-line bg-raised/80 p-4 sm:p-5 shadow-2xl lg:backdrop-blur-md"
       aria-label="Reservation Summary and Booking Form"
     >
       {/* Top Pricing Header */}
-      <div className="flex items-baseline justify-between border-b border-line-soft pb-4">
+      <div className="flex items-start justify-between gap-2 border-b border-line-soft pb-3">
         <div>
-          <span className="text-xs font-sans font-medium tracking-[0.14em] uppercase text-gold">
-            {currentLocale === "ar" ? "ابتداءً من" : "Starting from"}
-          </span>
-          <div className="flex items-baseline gap-1 mt-0.5">
-            <span className="font-heading text-2xl sm:text-3xl font-normal tabular-nums text-fg">
-              ₹{room.basePricePerNight.toLocaleString("en-IN")}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="font-heading text-2xl font-medium tabular-nums text-fg leading-none">
+              ₹{effectiveNightlyPrice.toLocaleString("en-IN")}
             </span>
-            <span className="text-xs text-fg-muted">{currentLocale === "ar" ? "/ ليلة" : "/ night"}</span>
+            {activeDiscountPercent > 0 && (
+              <>
+                <span className="font-mono text-xs tabular-nums text-fg-muted line-through">
+                  ₹{listPricePerNight.toLocaleString("en-IN")}
+                </span>
+                <span className="rounded-md bg-gold/15 border border-gold/35 px-1.5 py-0.5 text-[11px] font-bold text-gold leading-none">
+                  {activeDiscountPercent}% {currentLocale === "ar" ? "خصم" : "off"}
+                </span>
+              </>
+            )}
           </div>
+          <p className="text-[11px] text-fg-muted mt-1">
+            {currentLocale === "ar"
+              ? "لليلة الواحدة · شامل الضرائب والرسوم"
+              : "per night · incl. taxes & fees"}
+          </p>
         </div>
-        <div className={cn("text-right", currentLocale === "ar" && "text-left")}>
-          <span className="text-xs font-sans font-medium tracking-[0.14em] uppercase text-gold">
-            {currentLocale === "ar" ? "سياسة عربون ٢٠٪" : "20% Advance Policy"}
+        <div className={cn("text-right shrink-0", currentLocale === "ar" && "text-left")}>
+          <span className="text-[11px] font-sans font-semibold tracking-[0.12em] uppercase text-gold">
+            {currentLocale === "ar" ? "عربون ٢٠٪" : "20% Advance"}
           </span>
-          <p className="text-xs text-fg-muted mt-0.5">
-            {currentLocale === "ar" ? "دفع ٨٠٪ عند الوصول" : "Pay 80% on arrival"}
+          <p className="text-[11px] text-fg-muted mt-0.5">
+            {currentLocale === "ar" ? "٨٠٪ عند الوصول" : "80% on arrival"}
           </p>
         </div>
       </div>
 
       {/* Date & Guest Form */}
-      <form onSubmit={handleProceedToBook} className="mt-5 space-y-3">
+      <form onSubmit={handleProceedToBook} className="mt-3.5 space-y-2.5">
         {/* Date & Guests Controls (anchored popovers inside sticky card — zero scroll shake) */}
-        <div ref={dateGuestGroupRef} className="space-y-3">
+        <div ref={dateGuestGroupRef} className="space-y-2">
         {/* Date Grid */}
         <div className="relative grid grid-cols-2 gap-2">
           {/* Check-In */}
@@ -370,15 +406,15 @@ export function BookingSidebar({
               onClick={() => setCheckInOpen(!checkInOpen)}
               aria-expanded={checkInOpen}
               className={cn(
-                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
+                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 px-3 py-2 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
                 checkInOpen ? "border-gold" : "border-line"
               )}
               aria-label="Select check-in date"
             >
-              <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase font-sans font-semibold tracking-[0.12em] text-fg-muted">
                 <CalendarIcon className="h-3 w-3 text-gold" /> {currentLocale === "ar" ? "تسجيل الوصول" : "Check-In"}
               </div>
-              <span className="text-xs font-medium text-fg mt-1 truncate w-full">
+              <span className="text-xs font-semibold text-fg mt-0.5 truncate w-full">
                 {checkIn ? format(checkIn, "d MMM yyyy") : (currentLocale === "ar" ? "اختر التاريخ" : "Select date")}
               </span>
             </button>
@@ -416,15 +452,15 @@ export function BookingSidebar({
               onClick={() => setCheckOutOpen(!checkOutOpen)}
               aria-expanded={checkOutOpen}
               className={cn(
-                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 p-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
+                "flex flex-col items-start justify-center rounded-xl border bg-surface/80 px-3 py-2 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold w-full transition-colors cursor-pointer",
                 checkOutOpen ? "border-gold" : "border-line"
               )}
               aria-label="Select check-out date"
             >
-              <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase font-sans font-semibold tracking-[0.12em] text-fg-muted">
                 <CalendarIcon className="h-3 w-3 text-gold" /> {currentLocale === "ar" ? "تسجيل المغادرة" : "Check-Out"}
               </div>
-              <span className="text-xs font-medium text-fg mt-1 truncate w-full">
+              <span className="text-xs font-semibold text-fg mt-0.5 truncate w-full">
                 {checkOut ? format(checkOut, "d MMM yyyy") : (currentLocale === "ar" ? "اختر التاريخ" : "Select date")}
               </span>
             </button>
@@ -462,29 +498,25 @@ export function BookingSidebar({
             onClick={() => setGuestsOpen(!guestsOpen)}
             aria-expanded={guestsOpen}
             className={cn(
-              "flex items-center justify-between w-full rounded-xl border bg-surface/80 px-3.5 py-2.5 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold transition-colors cursor-pointer",
+              "flex items-center justify-between gap-2 w-full rounded-xl border bg-surface/80 px-3 py-2 text-left hover:bg-surface hover:border-line-strong focus:outline-none focus-visible:ring-1 focus-visible:ring-gold transition-colors cursor-pointer",
               guestsOpen ? "border-gold" : "border-line"
             )}
             aria-label="Select guests"
           >
             <div>
-              <div className="flex items-center gap-1.5 text-xs uppercase font-sans font-semibold tracking-[0.14em] text-fg/80">
+              <div className="flex items-center gap-1.5 text-[11px] uppercase font-sans font-semibold tracking-[0.12em] text-fg-muted">
                 <Users className="h-3 w-3 text-gold" /> {currentLocale === "ar" ? "الضيوف" : "Guests"}
               </div>
-              <span className="text-xs font-medium text-fg mt-0.5 block">
+              <span className="text-xs font-semibold text-fg mt-0.5 block">
                 {currentLocale === "ar"
                   ? `${adults} ${adults === 1 ? "بالغ" : "بالغين"}${childrenCount > 0 ? `، ${childrenCount} ${childrenCount === 1 ? "طفل" : "أطفال"}` : ""}`
                   : `${adults} Adult${adults > 1 ? "s" : ""}${childrenCount > 0 ? `, ${childrenCount} Child` : ""}`}
               </span>
             </div>
-            <span className="text-xs text-gold font-sans font-medium">
+            <span className="text-xs text-gold font-sans font-medium shrink-0">
               {currentLocale === "ar"
-                ? (room.maxChildren !== null
-                    ? `حتى ${room.maxAdults} بالغين · حتى ${room.maxChildren} أطفال، والإضافي ₹٣٠٠ لليلة`
-                    : `حتى ${room.maxAdults} بالغين · الطفل الإضافي ₹٣٠٠ لليلة`)
-                : (room.maxChildren !== null
-                    ? `Up to ${room.maxAdults} adults · up to ${room.maxChildren} kids, extra ₹300/night`
-                    : `Up to ${room.maxAdults} adults · extra children ₹300/night`)}
+                ? `حتى ${room.maxAdults} بالغين`
+                : `Max ${room.maxAdults} adults`}
             </span>
           </button>
           {guestsOpen && (
@@ -628,56 +660,25 @@ export function BookingSidebar({
           </div>
         )}
 
-        {/* ======================================================== */}
-        {/* STAY PURPOSE & MONETIZATION ADD-ONS                       */}
-        {/* ======================================================== */}
-        <div className="pt-3 border-t border-line-soft space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-xs uppercase font-sans tracking-[0.14em] text-fg-muted font-semibold flex items-center gap-1.5">
-              <ConciergeBell className="w-3.5 h-3.5 text-gold" />
-              <span>{currentLocale === "ar" ? "الغرض من الإقامة (اختياري)" : "Stay Purpose (Optional)"}</span>
-            </span>
-            {selectedPurposeId && selectedPurposeId !== "accommodation_only" && (
-              <button
-                type="button"
-                onClick={() => onSelectPurpose?.("accommodation_only")}
-                className="text-xs text-fg-muted hover:text-fg underline cursor-pointer"
-              >
-                {currentLocale === "ar" ? "إعادة ضبط" : "Reset"}
-              </button>
-            )}
-          </div>
+        {/* Compact Add-ons / Purpose Summary Link (purpose pills live in the left column) */}
+        {addonSummaryButton}
 
-          {/* Purpose Selector Dropdown */}
-          <div className="relative">
-            <select
-              value={selectedPurposeId || "accommodation_only"}
-              onChange={(e) => {
-                const val = e.target.value as StayPurposeType;
-                onSelectPurpose?.(val);
-              }}
-              aria-label="Select stay purpose"
-              className="w-full rounded-xl border border-control bg-surface px-3 py-2 text-xs font-medium text-fg focus:border-gold focus:outline-none cursor-pointer"
-            >
-              <option value="accommodation_only">{currentLocale === "ar" ? "إقامة قياسية (سكن فقط)" : "Standard Stay (Accommodation Only)"}</option>
-              <option value="medical">{currentLocale === "ar" ? "رعاية صحية ومرافقة مرضى (ميدستاي)" : "Hospital & Medical (Medistay)"}</option>
-              <option value="wedding">{currentLocale === "ar" ? "حفلات زفاف ومناسبات عائلية" : "Wedding & Event Stay"}</option>
-              <option value="family">{currentLocale === "ar" ? "إجازات عائلية وإقامة طويلة" : "Family Long-Stay"}</option>
-              <option value="corporate">{currentLocale === "ar" ? "رحلات عمل وتنفيذيون" : "Corporate & Executive"}</option>
-              <option value="tourism">{currentLocale === "ar" ? "سياحة واستكشاف المعالم" : "Heritage & Tourism"}</option>
-            </select>
-          </div>
+        {/* Compact Promo Code Toggle */}
+        <PromoCodeBox
+          appliedPromoCode={appliedPromoCode}
+          onPromoChange={setAppliedPromoCode}
+          discountAmount={fareResult.baseRentDiscount}
+          discountSource={fareResult.discountSource}
+          activeDiscountPercent={activeDiscountPercent}
+          locale={currentLocale === "ar" ? "ar" : "en"}
+          compact
+        />
 
-          {addonSummaryButton}
-        </div>
-
-        {/* ======================================================== */}
-        {/* DETAILED BOOKING SUMMARY & PRD FORMULA BREAKDOWN        */}
-        {/* ======================================================== */}
-        <div className="pt-4 border-t border-line-soft space-y-2.5 text-xs">
+        {/* Streamlined Price Breakdown & Payment Split */}
+        <div className="pt-2.5 border-t border-line-soft space-y-1.5 text-xs">
           <div className="flex justify-between text-fg-muted">
             <span>
-              ₹{room.basePricePerNight.toLocaleString("en-IN")} × {totalNights}{" "}
+              ₹{listPricePerNight.toLocaleString("en-IN")} × {totalNights}{" "}
               {currentLocale === "ar"
                 ? (totalNights === 1 ? "ليلة" : "ليالٍ")
                 : (totalNights > 1 ? "nights" : "night")}
@@ -687,25 +688,29 @@ export function BookingSidebar({
             </span>
           </div>
 
-          {/* Duration Discount (10% for 7-14N, 15% for 15-27N, 25% for 28+N) */}
           {fareResult.discountRate > 0 && (
-            <div className="flex justify-between text-gold font-medium bg-gold/10 px-2.5 py-1 rounded-lg border border-gold/25 font-sans">
+            <div className="flex justify-between text-success font-medium">
               <span>
-                {currentLocale === "ar"
-                  ? `خصم الإقامة الطويلة (${fareResult.discountRate * 100}%-)`
-                  : `Duration Discount (${fareResult.discountRate * 100}% off)`}
+                {fareResult.discountSource === "promo"
+                  ? (currentLocale === "ar"
+                      ? `خصم الرمز (${activeDiscountPercent}٪)`
+                      : `Promo ${appliedPromoCode} (${activeDiscountPercent}% off)`)
+                  : (currentLocale === "ar"
+                      ? `خصم الإقامة الطويلة (${activeDiscountPercent}٪)`
+                      : `Long-stay discount (${activeDiscountPercent}% off)`)}
               </span>
-              <span className="font-serif tabular-nums">-₹{fareResult.baseRentDiscount.toLocaleString("en-IN")}</span>
+              <span className="font-serif text-sm tabular-nums font-semibold">
+                -₹{fareResult.baseRentDiscount.toLocaleString("en-IN")}
+              </span>
             </div>
           )}
 
-          {/* Extra guest fees: adults above base capacity (₹500/night each) and children above the included allowance (₹300/night each) */}
           {fareResult.extraAdults > 0 && (
             <div className="flex justify-between text-fg-muted">
               <span>
                 {currentLocale === "ar"
-                  ? `نزلاء إضافيون (${fareResult.extraAdults} × ₹500 × ${totalNights} ليالٍ)`
-                  : `Extra Adults (${fareResult.extraAdults} × ₹500 × ${totalNights}n)`}
+                  ? `نزلاء إضافيون (${fareResult.extraAdults} × ₹500 × ${totalNights})`
+                  : `Extra adults (${fareResult.extraAdults} × ₹500 × ${totalNights}n)`}
               </span>
               <span className="font-serif text-sm font-medium text-fg tabular-nums">
                 ₹{(fareResult.extraGuestsTotal - (fareResult.extraKidsTotal ?? 0)).toLocaleString("en-IN")}
@@ -716,8 +721,8 @@ export function BookingSidebar({
             <div className="flex justify-between text-fg-muted">
               <span>
                 {currentLocale === "ar"
-                  ? `أطفال إضافيون (${fareResult.extraKids} × ₹300 × ${totalNights} ليالٍ)`
-                  : `Extra Children (${fareResult.extraKids} × ₹300 × ${totalNights}n)`}
+                  ? `أطفال إضافيون (${fareResult.extraKids} × ₹300 × ${totalNights})`
+                  : `Extra children (${fareResult.extraKids} × ₹300 × ${totalNights}n)`}
               </span>
               <span className="font-serif text-sm font-medium text-fg tabular-nums">
                 ₹{(fareResult.extraKidsTotal ?? 0).toLocaleString("en-IN")}
@@ -725,9 +730,8 @@ export function BookingSidebar({
             </div>
           )}
 
-          {/* Paid add-ons (chosen in the services section) */}
           {activeAddons.length > 0 && (
-            <div className="flex justify-between text-fg-muted pt-1 border-t border-line-soft">
+            <div className="flex justify-between text-fg-muted">
               <span>
                 {currentLocale === "ar"
                   ? `الخدمات الإضافية (${activeAddons.length})`
@@ -739,53 +743,47 @@ export function BookingSidebar({
             </div>
           )}
 
-          {/* Grand Total */}
-          <div className="flex justify-between items-baseline pt-2 border-t border-line-soft text-sm font-semibold text-fg">
-            <span>{currentLocale === "ar" ? "المجموع الإجمالي" : "Gross Total"}</span>
-            <AnimatedNumber prefix="₹" value={fareResult.grossTotal} className="font-heading text-xl font-normal text-gold tabular-nums" />
+          {/* Total Price */}
+          <div className="flex justify-between items-baseline pt-2 border-t border-line-soft">
+            <span className="text-sm font-semibold text-fg">
+              {currentLocale === "ar" ? "الإجمالي" : "Total"}{" "}
+              <span className="text-[11px] font-normal text-fg-muted">
+                {currentLocale === "ar" ? "(شامل الضرائب)" : "(incl. taxes)"}
+              </span>
+            </span>
+            <AnimatedNumber prefix="₹" value={fareResult.grossTotal} className="font-heading text-xl font-medium text-gold tabular-nums" />
           </div>
 
-          {/* ======================================================== */}
-          {/* PAYMENT SPLIT: 20% ADVANCE NOW vs 80% REMAINING BALANCE  */}
-          {/* ======================================================== */}
-          <div className="rounded-2xl border border-line bg-gold/6 p-3.5 space-y-2.5 mt-3">
+          {/* Compact 20% / 80% Payment Split */}
+          <div className="rounded-xl border border-line bg-gold/6 px-3 py-2 space-y-1.5 mt-2">
             {fareResult.servicesPrepaid > 0 && (
-              <>
-                <div className="flex items-center justify-between text-xs text-fg-muted">
-                  <span>{currentLocale === "ar" ? "عربون الإقامة (٢٠٪)" : "Stay advance (20%)"}</span>
-                  <span className="font-serif text-sm font-medium text-fg/90 tabular-nums">
-                    ₹{fareResult.flatAdvance.toLocaleString("en-IN")}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-fg-muted">
-                  <span>{currentLocale === "ar" ? "الخدمات (تُدفع بالكامل الآن)" : "Services (paid in full now)"}</span>
-                  <span className="font-serif text-sm font-medium text-fg/90 tabular-nums">
-                    ₹{fareResult.servicesPrepaid.toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </>
-            )}
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5">
-                <CreditCard className="h-3.5 w-3.5 text-gold" />
-                <span className="font-medium text-fg">
-                  {fareResult.servicesPrepaid > 0
-                    ? (currentLocale === "ar" ? "المستحق أونلاين الآن" : "Due Online Now")
-                    : (currentLocale === "ar" ? "عربون حجز أونلاين (٢٠٪)" : "20% Online Advance Deposit")}
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
+                <span>{currentLocale === "ar" ? "شامل الخدمات المختارة" : "Includes selected services"}</span>
+                <span className="font-mono tabular-nums text-fg/90">
+                  ₹{fareResult.servicesPrepaid.toLocaleString("en-IN")}
                 </span>
               </div>
-              <span className="font-heading text-lg font-normal text-fg tabular-nums">
+            )}
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-medium text-fg">
+                <CreditCard className="h-3.5 w-3.5 text-gold shrink-0" />
+                <span>
+                  {fareResult.servicesPrepaid > 0
+                    ? (currentLocale === "ar" ? "يُدفع أونلاين الآن" : "Pay now (online)")
+                    : (currentLocale === "ar" ? "يُدفع الآن (عربون ٢٠٪)" : "Pay now (20% advance)")}
+                </span>
+              </span>
+              <span className="font-heading text-base font-medium text-fg tabular-nums">
                 ₹{fareResult.advancePayable.toLocaleString("en-IN")}
               </span>
             </div>
-
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-line-soft text-fg-muted">
-              <div className="flex items-center gap-1.5">
-                <Building className="h-3.5 w-3.5 text-fg-muted" />
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-line-soft text-fg-muted">
+              <span className="flex items-center gap-1.5">
+                <Building className="h-3.5 w-3.5 text-fg-muted shrink-0" />
                 <span>
-                  {currentLocale === "ar" ? "المتبقي ٨٠٪ من الإقامة عند الوصول (نقداً / UPI)" : "80% Stay Balance Due on Arrival (Cash / UPI)"}
+                  {currentLocale === "ar" ? "عند الوصول (٨٠٪)" : "Pay at check-in (80%)"}
                 </span>
-              </div>
+              </span>
               <span className="font-serif text-sm font-medium text-fg/90 tabular-nums">
                 ₹{fareResult.balanceDueOnArrival.toLocaleString("en-IN")}
               </span>
@@ -797,7 +795,7 @@ export function BookingSidebar({
         {dateError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300 flex items-start gap-2 animate-in fade-in duration-200"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300 flex items-start gap-2 animate-in fade-in duration-200"
           >
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
             <span>{dateError}</span>
@@ -808,41 +806,30 @@ export function BookingSidebar({
         <Button
           type="submit"
           disabled={isOverCapacity}
-          className="w-full h-12 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:opacity-95 text-ink font-bold text-sm tracking-wide transition-all shadow-lg shadow-gold/20 active:scale-[0.99] mt-3 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-11 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:opacity-95 text-ink font-bold text-sm tracking-wide transition-all shadow-[0_8px_20px_rgba(0,0,0,0.4)] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
         >
           <ShieldCheck className="w-4 h-4 text-ink" />
           <span>
             {currentLocale === "ar"
-              ? `احجز الآن — ادفع ₹${fareResult.advancePayable.toLocaleString("en-IN")} كعربون`
-              : `Reserve Now — Pay ₹${fareResult.advancePayable.toLocaleString("en-IN")} Advance`}
+              ? `احجز الآن — ادفع ₹${fareResult.advancePayable.toLocaleString("en-IN")}`
+              : `Reserve Now — Pay ₹${fareResult.advancePayable.toLocaleString("en-IN")}`}
           </span>
         </Button>
 
-        {/* Transparent Policy Reassurance */}
-        <div className="pt-2 text-center text-xs text-fg-muted flex items-center justify-center gap-1.5 leading-relaxed">
+        {/* Compact 1-Line Cancellation & Guest Policies Note */}
+        <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 pt-1 text-[11px] text-fg-muted text-center">
           <ShieldCheck className="w-3.5 h-3.5 text-gold shrink-0" />
           <span>
-            {currentLocale === "ar"
-              ? "ادفع ٢٠٪ من الإقامة + الخدمات الآن · والباقي ٨٠٪ عند تسجيل الوصول · إلغاء مجاني حتى ٤٨ ساعة"
-              : "Pay 20% of the stay + services now · Remaining 80% at check-in · Free cancellation up to 48 hrs"}
+            {currentLocale === "ar" ? "إلغاء مجاني حتى ٤٨ ساعة" : "Free 48h cancellation"}
           </span>
-        </div>
-
-        {/* Direct WhatsApp Concierge Help Action */}
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full mt-2 py-2.5 px-3 rounded-xl border border-line hover:border-gold bg-surface/60 text-xs text-fg hover:text-gold font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer group"
-          aria-label="Ask questions on WhatsApp"
-        >
-          <MessageSquare className="w-3.5 h-3.5 text-whatsapp group-hover:scale-110 transition-transform" />
-          <span>
-            {currentLocale === "ar"
-              ? "لديك استفسار؟ تحدث مع موظف الاستقبال عبر واتساب"
-              : "Questions? Chat with Front Desk on WhatsApp"}
-          </span>
-        </a>
+          <span aria-hidden="true">·</span>
+          <Link
+            href={`${basePath}/policies`}
+            className="text-gold hover:text-gold-bright underline underline-offset-2"
+          >
+            {currentLocale === "ar" ? "سياسات النزلاء" : "Guest Policies"}
+          </Link>
+        </p>
       </form>
 
       {/* Mobile Fixed Bottom Summary & Action */}

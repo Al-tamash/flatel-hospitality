@@ -17,8 +17,8 @@ export interface AboutContent {
   strip: { mission: string; cta: string };
 }
 
-/** Set to the photo path once the client sends the founder's portrait. */
-export const FOUNDER_PHOTO: string | null = null;
+/** Enhanced studio portrait of the founder, shown on both the homepage FounderStrip and /about FounderCard. */
+export const FOUNDER_PHOTO: string | null = "/images/founder-portrait.jpg";
 
 const FOUNDER_EMAIL = "hello@flatel.in"; // pending client confirmation
 

@@ -89,12 +89,12 @@ const FAQS: FAQItem[] = [
   },
   {
     id: "medistay-support",
-    question: "What medical support is provided under Medistay?",
-    questionAr: "ما هي خدمات الدعم والرعاية المقدمة لضيوف السياحة العلاجية؟",
+    question: "What medical stay support is provided under Medistay?",
+    questionAr: "ما هي خدمات دعم الإقامة المقدمة لضيوف السياحة العلاجية؟",
     answer:
-      "For medical guests visiting Apollo, Yashoda, KIMS, Owaisi, or nearby hospitals, Flatel provides: complimentary 24/7 ambulance coordination, hospital timing guides, wheelchair support, and in-flat setup of hospital beds, IV stands, glucometers, BP monitors, and pulse oximeters at no extra cost.",
+      "For guests visiting Owaisi, Princess Esra, Apollo, Yashoda, KIMS, or nearby hospitals, every Flatel includes a private modular kitchen for patient meals, local hospital travel information, and wheelchair or IV-stand support on request. Flatel provides accommodation and guest support, not clinical care.",
     answerAr:
-      "لضيوفنا القادمين للعلاج في مستشفيات أبولو، ياشودا، كيمز، أويسي، أو المستشفيات المحيطة، توفر فلاتيل: تنسيق مجاني للإسعاف على مدار الساعة، إرشادات مواعيد المستشفيات، كراسي متحركة، وتجهيز أسرة طبية وحوامل محاليل وأجهزة قياس الضغط والسكر والأكسجين داخل الشقة مجاناً.",
+      "لضيوفنا القادمين للعلاج في مستشفيات أويسي، برنسيس إسراء، أبولو، ياشودا، كيمز أو المستشفيات القريبة، توفر كل شقة مطبخاً خاصاً لوجبات المريض، ومعلومات التنقل للمستشفيات، مع توفر الكراسي المتحركة وحوامل المحاليل عند الطلب. تقدم فلاتيل الضيافة ومساعدة الضيوف، ولا تقدم رعاية سريرية أو طبية.",
   },
   {
     id: "locations",
@@ -129,32 +129,22 @@ export function FaqSection({ className }: FaqSectionProps) {
     <section
       id="faq"
       className={cn(
-        "scroll-mt-20 relative w-full bg-canvas text-fg py-14 sm:py-18 lg:py-20 select-none overflow-hidden",
+        "scroll-mt-20 relative w-full bg-canvas text-fg py-12 sm:py-16 overflow-x-clip",
         className
       )}
       aria-labelledby="faq-heading"
     >
       <div id="policies" className="sr-only" aria-hidden="true" />
 
-      {/* Luxury Subtle Radial Ambient Glow */}
-      <div
-        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[450px] bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--gold)_10%,transparent)_0%,transparent_70%)]"
-        aria-hidden="true"
-      />
-
       <div className="container-page relative z-10">
-        <div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           {/* ========================================================== */}
-          {/* 1. SECTION HEADER                                          */}
+          {/* 1. LEFT RAIL: EDITORIAL HEADING + POLICY LINK (STICKY)     */}
           {/* ========================================================== */}
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-            <p className="text-xs sm:text-sm font-sans font-semibold tracking-[0.14em] text-gold uppercase mb-2 sm:mb-3">
-              {isAr ? "الأسئلة الشائعة" : "Frequently Asked Questions"}
-            </p>
-
+          <div className="lg:col-span-4 lg:sticky lg:top-28 text-start">
             <h2
               id="faq-heading"
-              className="font-heading text-fg heading-section"
+              className="font-heading text-fg heading-section text-balance"
             >
               {isAr ? (
                 <>
@@ -166,104 +156,141 @@ export function FaqSection({ className }: FaqSectionProps) {
                 </>
               )}
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-fg-soft font-sans font-normal max-w-lg mx-auto leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-fg-soft font-sans font-normal leading-relaxed max-w-md">
               {isAr
                 ? "كل ما تود معرفته عن عربون الـ ٢٠٪، مواعيد الوصول، المطابخ الخاصة، والسياسات."
                 : "Everything you need to know about our 20% deposit, check-in, private kitchens, and policies."}
             </p>
+
+            {/* Policy CTA anchored under the intro on desktop */}
+            <div className="hidden lg:block mt-6 pt-5 border-t border-line-soft space-y-2.5">
+              <p className="text-xs text-fg-muted leading-relaxed">
+                {isAr
+                  ? "هل تحتاج لمعرفة المزيد عن شروط إثبات الهوية، مواعيد الخروج، أو قواعد الإقامة؟"
+                  : "Need full details on ID verification, checkout timings, or house rules?"}
+              </p>
+              <Link
+                href={`${localePrefix}/policies`}
+                className="text-sm text-gold hover:text-gold-bright font-semibold hover:underline inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>{isAr ? "اقرأ سياسات النزلاء الكاملة" : "Read complete guest policies"}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           {/* ========================================================== */}
-          {/* 2. MINIMAL LINED FAQ LIST                                  */}
+          {/* 2. RIGHT COLUMN: BALANCED LINED ACCORDION LIST             */}
           {/* ========================================================== */}
-          <div className="border-t border-line-soft divide-y divide-line-soft">
-            {visibleFaqs.map((faq) => {
-              const isExpanded = expandedId === faq.id;
-              const question = isAr ? faq.questionAr : faq.question;
-              const answer = isAr ? faq.answerAr : faq.answer;
+          <div className="lg:col-span-8">
+            <div className="border-y border-line-soft divide-y divide-line-soft">
+              {visibleFaqs.map((faq) => {
+                const isExpanded = expandedId === faq.id;
+                const question = isAr ? faq.questionAr : faq.question;
+                const answer = isAr ? faq.answerAr : faq.answer;
+                const panelId = `faq-panel-${faq.id}`;
+                const triggerId = `faq-trigger-${faq.id}`;
 
-              return (
-                <div key={faq.id} className="transition-colors">
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion(faq.id)}
-                    aria-expanded={isExpanded}
-                    className={cn(
-                      "w-full py-4 sm:py-4.5 flex items-center gap-3.5 sm:gap-4 cursor-pointer group focus:outline-none min-h-[48px]",
-                      isAr ? "justify-start text-right" : "justify-start text-left"
-                    )}
-                  >
-                    <ChevronDown
+                return (
+                  <div key={faq.id} className="transition-colors">
+                    <h3 className="m-0">
+                      <button
+                        id={triggerId}
+                        type="button"
+                        onClick={() => toggleAccordion(faq.id)}
+                        aria-expanded={isExpanded}
+                        aria-controls={panelId}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-4 cursor-pointer group rounded-lg min-h-[52px] text-start transition-colors",
+                          isExpanded ? "pt-5 pb-2.5" : "py-5"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "font-sans font-semibold text-base sm:text-[17px] transition-colors leading-snug",
+                            isExpanded
+                              ? "text-gold"
+                              : "text-fg group-hover:text-gold"
+                          )}
+                        >
+                          {question}
+                        </span>
+                        <span
+                          className={cn(
+                            "w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-200",
+                            isExpanded
+                              ? "border-gold/60 bg-gold/10 text-gold"
+                              : "border-line text-fg-muted group-hover:border-gold/50 group-hover:text-gold"
+                          )}
+                          aria-hidden="true"
+                        >
+                          <ChevronDown
+                            className={cn(
+                              "w-4 h-4 transition-transform duration-300",
+                              isExpanded ? "rotate-180" : "rotate-0"
+                            )}
+                          />
+                        </span>
+                      </button>
+                    </h3>
+
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={triggerId}
                       className={cn(
-                        "w-4 h-4 text-gold transition-transform duration-300 shrink-0",
-                        isExpanded ? "rotate-180 text-fg" : "rotate-0 text-gold/70 group-hover:text-gold"
+                        "grid transition-[grid-template-rows,opacity] duration-300",
+                        isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                       )}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={cn(
-                        "font-sans font-semibold text-base sm:text-lg transition-colors leading-snug flex-1",
-                        isExpanded
-                          ? "text-gold"
-                          : "text-fg group-hover:text-gold"
-                      )}
+                      aria-hidden={!isExpanded}
+                      inert={!isExpanded}
                     >
-                      {question}
-                    </span>
-                  </button>
-
-                  <div
-                    className={cn(
-                      "grid transition-[grid-template-rows,opacity] duration-300",
-                      isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                    )}
-                    aria-hidden={!isExpanded}
-                    inert={!isExpanded}
-                  >
-                    <div className="overflow-hidden">
-                      <div className={cn(
-                        "pb-4 sm:pb-5 text-sm sm:text-base text-fg-soft font-sans leading-relaxed",
-                        isAr ? "pr-8 sm:pr-9 pl-2 text-right" : "pl-8 sm:pl-9 pr-2 text-left"
-                      )}>
-                        <p className="max-w-3xl">{answer}</p>
+                      <div className="overflow-hidden">
+                        <div className="pb-5 pe-10 text-sm sm:text-[15px] text-fg-soft font-sans leading-relaxed text-start">
+                          <p className="max-w-xl">{answer}</p>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          {/* Progressive Disclosure Toggle Button */}
-          <div className="mt-6 text-center">
-            <button
-              type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="px-5 py-2.5 rounded-xl bg-raised/85 border border-line hover:border-gold text-gold text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
+            {/* Progressive Disclosure Toggle (unified with AmenitiesSection) */}
+            <div className="mt-6 flex justify-center lg:justify-start">
+              <button
+                type="button"
+                onClick={() => setShowAll((prev) => !prev)}
+                aria-expanded={showAll}
+                className="inline-flex items-center gap-2 px-6 py-2.5 min-h-[42px] rounded-xl bg-transparent hover:bg-gold/10 border border-gold/60 hover:border-gold text-xs sm:text-sm font-sans font-semibold text-gold transition-colors duration-200 cursor-pointer"
+              >
+                <span>
+                  {showAll
+                    ? (isAr ? "عرض أقل" : "Show fewer questions")
+                    : (isAr ? `عرض جميع الأسئلة (${FAQS.length})` : `Show all ${FAQS.length} questions (+${FAQS.length - 4} more)`)}
+                </span>
+                <ChevronDown
+                  className={cn("w-4 h-4 transition-transform", showAll ? "rotate-180" : "rotate-0")}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {/* Mobile/Tablet Policy Link */}
+            <div className="lg:hidden mt-6 pt-5 border-t border-line-soft flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm text-fg-soft">
               <span>
-                {showAll
-                  ? (isAr ? "عرض أهم ٤ أسئلة" : "Show Top 4 Questions")
-                  : (isAr ? "عرض كافة الأسئلة الـ ١٠ (+٦ إضافية)" : "Show All 10 Questions (+6 More)")}
+                {isAr
+                  ? "هل تحتاج لمعرفة المزيد عن شروط إثبات الهوية، مواعيد الخروج، أو قواعد الإقامة؟"
+                  : "Need full details on ID verification, checkout timings, or house rules?"}
               </span>
-              <ChevronDown className={cn("w-3.5 h-3.5 transition-transform", showAll ? "rotate-180" : "rotate-0")} />
-            </button>
-          </div>
-
-          {/* In-Line Policy Internal Link */}
-          <div className="mt-8 pt-5 border-t border-line-soft flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-fg-soft">
-            <span>
-              {isAr
-                ? "هل تحتاج لمعرفة المزيد عن شروط إثبات الهوية، مواعيد الخروج، أو قواعد الإقامة؟"
-                : "Need full details on mandatory ID verification, checkout times, or house rules?"}
-            </span>
-            <Link
-              href={`${localePrefix}/policies`}
-              className="text-gold font-semibold hover:underline inline-flex items-center gap-1 shrink-0"
-            >
-              <span>{isAr ? "اقرأ سياسات النزلاء الكاملة" : "Read Complete Guest Policies"}</span>
-              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-            </Link>
+              <Link
+                href={`${localePrefix}/policies`}
+                className="text-gold hover:text-gold-bright font-semibold hover:underline inline-flex items-center gap-1.5 shrink-0"
+              >
+                <span>{isAr ? "اقرأ سياسات النزلاء الكاملة" : "Read complete guest policies"}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

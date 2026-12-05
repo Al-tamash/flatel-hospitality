@@ -1,36 +1,75 @@
+import { Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MembershipCardContent, MembershipTierId } from "@/lib/membership/membership-content";
 
 /** Class strings are written out in full so Tailwind can see them. */
 const THEMES: Record<
   MembershipTierId,
-  { frame: string; pattern: string; glow: string; sheen: string; accent: string; chip: string; chipLine: string }
+  {
+    frame: string;
+    texture: string;
+    glow: string;
+    sheen: string;
+    titleText: string;
+    tierText: string;
+    priceText: string;
+    subText: string;
+    idText: string;
+    holderText: string;
+    validText: string;
+    chip: string;
+    chipBorder: string;
+    chipLine: string;
+    chromeRibbon: boolean;
+    crownMark: boolean;
+  }
 > = {
   golden: {
     frame:
-      "border-line-strong bg-[linear-gradient(135deg,#1d140c_0%,#0d0905_55%,#1a1109_100%)] shadow-[0_30px_70px_rgba(0,0,0,0.75),0_0_60px_color-mix(in_srgb,var(--gold)_12%,transparent)]",
-    pattern: "[background:repeating-radial-gradient(circle,transparent_0_3.2cqw,rgba(229,193,120,0.09)_3.2cqw_3.5cqw)]",
-    glow: "bg-[radial-gradient(ellipse_at_12%_0%,color-mix(in_srgb,var(--gold)_22%,transparent)_0%,transparent_55%)]",
-    sheen: "via-[rgba(255,236,190,0.18)]",
-    accent: "text-gold",
-    chip: "bg-[linear-gradient(135deg,var(--gold-bright),#b98a3e_55%,var(--gold))]",
-    chipLine: "bg-[rgba(60,40,10,0.45)]",
+      "border-[#FFF0C2]/75 bg-[linear-gradient(132deg,#F4DE9E_0%,#DDB054_30%,#C28D30_56%,#EED180_80%,#B67F24_100%)] shadow-[0_26px_60px_rgba(0,0,0,0.65),0_0_45px_rgba(229,193,120,0.28),inset_0_1px_1px_rgba(255,250,230,0.75)]",
+    texture:
+      "[background:repeating-linear-gradient(115deg,rgba(255,255,255,0.08)_0px,rgba(255,255,255,0.08)_1px,transparent_1px,transparent_3px),radial-gradient(ellipse_at_78%_30%,rgba(255,248,220,0.42)_0%,transparent_55%)]",
+    glow: "bg-[radial-gradient(ellipse_at_15%_10%,rgba(255,248,225,0.45)_0%,transparent_52%)]",
+    sheen: "via-[rgba(255,255,255,0.48)]",
+    titleText: "text-[#2A1906]",
+    tierText: "text-[#4D300C]",
+    priceText: "text-[#221405]",
+    subText: "text-[#4D300C]/85",
+    idText: "text-[#2A1906]/90",
+    holderText: "text-[#1E1104]",
+    validText: "text-[#3D2408]",
+    chip: "bg-[linear-gradient(135deg,#FFF3C4_0%,#C89438_52%,#F3D687_100%)]",
+    chipBorder: "border-[#5E3B0F]/55",
+    chipLine: "bg-[#5E3B0F]/45",
+    chromeRibbon: false,
+    crownMark: true,
   },
   platinum: {
     frame:
-      "border-[rgba(214,222,235,0.6)] bg-[linear-gradient(135deg,#1b1f25_0%,#0a0c0f_55%,#161a20_100%)] shadow-[0_30px_70px_rgba(0,0,0,0.75),0_0_60px_rgba(214,222,235,0.12)]",
-    pattern: "[background:repeating-radial-gradient(circle,transparent_0_3.2cqw,rgba(214,222,235,0.09)_3.2cqw_3.5cqw)]",
-    glow: "bg-[radial-gradient(ellipse_at_12%_0%,rgba(214,222,235,0.22)_0%,transparent_55%)]",
-    sheen: "via-[rgba(235,241,250,0.2)]",
-    accent: "text-[#D9E0EA]",
-    chip: "bg-[linear-gradient(135deg,#eef2f7,#8d97a6_55%,#d9e0ea)]",
-    chipLine: "bg-[rgba(30,36,46,0.45)]",
+      "border-[#E2E8F0]/65 bg-[linear-gradient(132deg,#424852_0%,#1C1F26_30%,#0D0F14_55%,#2F3540_82%,#15181F_100%)] shadow-[0_28px_65px_rgba(0,0,0,0.78),0_0_42px_rgba(226,232,240,0.18),inset_0_1px_1px_rgba(255,255,255,0.35)]",
+    texture:
+      "[background:radial-gradient(ellipse_at_55%_45%,rgba(226,232,240,0.22)_0%,rgba(148,163,184,0.06)_42%,transparent_72%),repeating-linear-gradient(125deg,rgba(255,255,255,0.04)_0px,rgba(255,255,255,0.04)_1px,transparent_1px,transparent_3px)]",
+    glow: "bg-[radial-gradient(ellipse_at_18%_8%,rgba(241,245,249,0.28)_0%,transparent_54%)]",
+    sheen: "via-[rgba(241,245,249,0.32)]",
+    titleText: "text-[#F8FAFC]",
+    tierText: "text-[#CBD5E1]",
+    priceText: "text-[#FFFFFF]",
+    subText: "text-[#94A3B8]",
+    idText: "text-[#F1F5F9]/95",
+    holderText: "text-[#F8FAFC]",
+    validText: "text-[#E2E8F0]",
+    chip: "bg-[linear-gradient(135deg,#F8FAFC_0%,#94A3B8_52%,#E2E8F0_100%)]",
+    chipBorder: "border-[#334155]/70",
+    chipLine: "bg-[#1E293B]/45",
+    chromeRibbon: true,
+    crownMark: false,
   },
 };
 
 /**
- * The Flatel member card, in gold or platinum. Sizes use container-query units so the whole
- * card scales with its width; the card is a brand artefact, so it stays left-to-right in Arabic too.
+ * The Flatel member card, in brushed champagne gold or liquid platinum.
+ * Sizes use container-query units so the whole card scales with its width;
+ * the card is a brand artefact, so it stays left-to-right in Arabic too.
  */
 export function MembershipCard({
   content,
@@ -59,12 +98,18 @@ export function MembershipCard({
         )}
         style={{ containerType: "inline-size", transformStyle: "preserve-3d" }}
       >
-        {/* Engraved concentric pattern */}
-        <div
-          aria-hidden="true"
-          className={cn("absolute -right-[18%] -top-[40%] h-[130%] aspect-square rounded-full opacity-60", theme.pattern)}
-        />
+        {/* Brushed metallic / liquid-silk surface texture */}
+        <div aria-hidden="true" className={cn("absolute inset-0", theme.texture)} />
         <div aria-hidden="true" className={cn("absolute inset-0", theme.glow)} />
+
+        {/* Sleek brushed chrome vertical ribbon on Platinum card */}
+        {theme.chromeRibbon && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-[9.5%] w-[6.2%] bg-[linear-gradient(180deg,#F8FAFC_0%,#94A3B8_22%,#E2E8F0_48%,#64748B_72%,#F1F5F9_100%)] opacity-85 shadow-[0_0_16px_rgba(226,232,240,0.3)]"
+          />
+        )}
+
         {/* Alternating light sweep: 9s total cycle = 4.5s interval between Platinum and Golden */}
         <div
           aria-hidden="true"
@@ -75,43 +120,64 @@ export function MembershipCard({
           style={{ animationDelay: `${delaySec}s` }}
         />
 
-        <div className="relative flex h-full flex-col justify-between p-[6.5cqw]">
+        <div className="relative z-10 flex h-full flex-col justify-between p-[6.5cqw]">
           <div className="flex items-start justify-between">
             <div>
-              <p className={cn("font-heading text-[7.2cqw] leading-none tracking-[0.18em]", theme.accent)}>
+              <p className={cn("font-heading text-[7.4cqw] font-semibold leading-none tracking-[0.18em]", theme.titleText)}>
                 {content.cardTitle}
               </p>
-              <p className="mt-[1.2cqw] text-[2.6cqw] font-semibold tracking-[0.42em] text-fg-soft">
+              <p className={cn("mt-[1.2cqw] text-[2.6cqw] font-semibold tracking-[0.42em]", theme.tierText)}>
                 {content.cardTier}
               </p>
             </div>
-            <div className="text-right">
-              <p className="font-mono text-[6cqw] font-bold leading-none text-fg">{content.price}</p>
-              <p className="mt-[1cqw] text-[2.2cqw] tracking-[0.18em] text-fg-muted">ONE-TIME</p>
+            <div className={cn("text-right", theme.chromeRibbon && "pr-[11.5cqw]")}>
+              {theme.crownMark ? (
+                <div className="flex flex-col items-end">
+                  <Crown className="h-[4.8cqw] w-[4.8cqw] text-[#3D2408]/85 mb-[0.8cqw]" />
+                  <p className={cn("font-mono text-[5.4cqw] font-bold leading-none", theme.priceText)}>
+                    {content.price}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className={cn("font-mono text-[5.8cqw] font-bold leading-none", theme.priceText)}>
+                    {content.price}
+                  </p>
+                  <p className={cn("mt-[1cqw] text-[2.1cqw] tracking-[0.18em]", theme.subText)}>ONE-TIME</p>
+                </>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-[4cqw]">
-            {/* Chip */}
+            {/* Metallic EMV Chip */}
             <div
               aria-hidden="true"
-              className={cn("relative h-[9.5cqw] w-[13cqw] rounded-[1.6cqw] border border-[rgba(60,40,10,0.6)]", theme.chip)}
+              className={cn(
+                "relative h-[9.5cqw] w-[13cqw] rounded-[1.6cqw] border shadow-xs",
+                theme.chip,
+                theme.chipBorder
+              )}
             >
               <span className={cn("absolute inset-x-0 top-1/2 h-px", theme.chipLine)} />
               <span className={cn("absolute inset-y-0 left-1/3 w-px", theme.chipLine)} />
               <span className={cn("absolute inset-y-0 right-1/3 w-px", theme.chipLine)} />
             </div>
-            <p className="font-mono text-[4.4cqw] tracking-[0.28em] text-fg/90">{content.cardId}</p>
+            <p className={cn("font-mono text-[4.4cqw] font-medium tracking-[0.28em]", theme.idText)}>
+              {content.cardId}
+            </p>
           </div>
 
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[2cqw] tracking-[0.26em] text-fg-muted">MEMBER</p>
-              <p className="mt-[0.8cqw] text-[3.6cqw] font-semibold tracking-[0.18em] text-fg">
+              <p className={cn("text-[2cqw] font-medium tracking-[0.26em]", theme.subText)}>MEMBER</p>
+              <p className={cn("mt-[0.8cqw] text-[3.6cqw] font-semibold tracking-[0.18em]", theme.holderText)}>
                 {content.cardHolder}
               </p>
             </div>
-            <p className={cn("text-[2.3cqw] font-semibold tracking-[0.18em]", theme.accent)}>{content.cardValid}</p>
+            <p className={cn("text-[2.3cqw] font-semibold tracking-[0.18em]", theme.validText, theme.chromeRibbon && "pr-[11.5cqw]")}>
+              {content.cardValid}
+            </p>
           </div>
         </div>
       </div>

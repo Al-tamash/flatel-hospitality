@@ -9,9 +9,9 @@ export function FounderStrip({ locale }: { locale: "en" | "ar" }) {
   const href = locale === "ar" ? "/ar/about" : "/about";
 
   return (
-    <section className="w-full bg-canvas py-10 sm:py-12" aria-label={content.founder.eyebrow}>
+    <section className="w-full bg-canvas py-8 sm:py-10" aria-label={content.founder.eyebrow}>
       <div className="container-page">
-        <div className="border-y border-line py-8 sm:py-10 flex flex-col md:flex-row items-center gap-6 md:gap-10">
+        <div className="border-y border-line py-7 sm:py-8 flex flex-col md:flex-row items-center gap-6 md:gap-10">
           <p className="flex-1 font-heading text-xl sm:text-2xl text-fg leading-snug text-center md:text-start">
             {content.strip.mission}
           </p>

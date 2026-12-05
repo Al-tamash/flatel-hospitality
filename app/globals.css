@@ -432,14 +432,14 @@ main:focus {
   color: var(--gold-bright) !important;
 }
 .leaflet-control-attribution {
-  background-color: color-mix(in srgb, var(--canvas) 88%, transparent) !important;
+  background-color: var(--surface) !important;
   backdrop-filter: blur(4px);
-  color: var(--fg-muted) !important;
-  font-size: 10px !important;
-  padding: 2px 8px !important;
-  border-top-left-radius: 6px;
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
+  color: var(--fg-soft) !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent) !important;
 }
 .leaflet-control-attribution a {
   color: var(--gold) !important;
@@ -494,6 +494,32 @@ main:focus {
   animation: membership-zoom-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Looping SVG stroke-draw for real route-loading states (app/loading.tsx) */
+@keyframes flatel-svg-draw {
+  0% {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+  50% {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dasharray: 100;
+    stroke-dashoffset: -100;
+  }
+}
+
+.animate-flatel-draw {
+  stroke-dasharray: 100;
+  animation: flatel-svg-draw 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-flatel-draw-delay {
+  stroke-dasharray: 100;
+  animation: flatel-svg-draw 1.8s cubic-bezier(0.45, 0, 0.55, 1) 0.25s infinite;
+}
+
 @keyframes marquee-scroll-left {
   0% {
     transform: translateX(0);
@@ -531,19 +557,6 @@ main:focus {
   animation-play-state: paused;
 }
 
-/* Leaflet Attribution Bar Contrast Alignment */
-.leaflet-control-attribution {
-  background-color: var(--surface) !important;
-  color: var(--fg-soft) !important;
-  border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent) !important;
-  border-radius: 6px !important;
-  padding: 2px 8px !important;
-  font-size: 10px !important;
-}
-
-.leaflet-control-attribution a {
-  color: var(--gold) !important;
-}
 /* Thin gold scrollbar for panels that only scroll on short screens */
 .flatel-thin-scroll {
   scrollbar-width: thin;

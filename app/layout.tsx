@@ -43,6 +43,7 @@ import { AuthModal } from "@/components/auth/auth-modal";
 import { RtlSync } from "@/components/ui/rtl-sync";
 import { FloatingContact } from "@/components/floating-contact";
 import { SkipLink } from "@/components/ui/skip-link";
+import { SitePreloader } from "@/components/motion/site-preloader";
 
 export default function RootLayout({
   children,
@@ -57,6 +58,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased selection:bg-primary/20 selection:text-primary">
         <AuthProvider>
+          <SitePreloader />
           <RtlSync />
           <SkipLink />
           {children}

@@ -86,12 +86,27 @@ function mapDbRowToRoomDetail(row: Record<string, unknown>, branchSlug?: string)
     ? cleanImageUrls
     : (mockFallback?.gallery.map((g) => g.url || "") || [`/images/flats/flat-${slug}-luxury.jpg`]);
 
-  const gallery: RoomGalleryImage[] = finalImages.map((img, idx) => ({
-    id: `${slug}-img-${idx + 1}`,
-    category: (idx === 0 ? "Living Area" : idx === 1 ? "Bedroom" : idx === 2 ? "Kitchen" : "Bathroom") as RoomGalleryImage["category"],
-    alt: `${row.title || slug} Photography ${idx + 1}`,
-    url: img,
-  }));
+  const gallery: RoomGalleryImage[] = finalImages.map((img, idx) => {
+    const matchedMock = mockFallback?.gallery.find((g) => g.url === img);
+    const lower = img.toLowerCase();
+    const inferredCategory: RoomGalleryImage["category"] = matchedMock?.category
+      ?? (lower.includes("kitchen")
+        ? "Kitchen"
+        : lower.includes("bath") || lower.includes("washroom")
+          ? "Bathroom"
+          : lower.includes("bedroom")
+            ? "Bedroom"
+            : lower.includes("branch-")
+              ? "Exterior"
+              : (idx === 0 ? "Living Area" : idx === 1 ? "Bedroom" : idx === 2 ? "Kitchen" : "Bathroom"));
+
+    return {
+      id: `${slug}-img-${idx + 1}`,
+      category: inferredCategory,
+      alt: matchedMock?.alt || `${row.title || slug} Photography ${idx + 1}`,
+      url: img,
+    };
+  });
 
   const baseAdults = Number(row.base_adults ?? mockFallback?.baseAdults ?? 2);
   const maxAdults = Number(row.max_adults ?? mockFallback?.maxAdults ?? 4);

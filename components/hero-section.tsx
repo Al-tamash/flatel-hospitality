@@ -27,18 +27,9 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
   return (
     <section
       data-motion
-      className="relative z-20 w-full bg-canvas overflow-visible select-none"
+      className="relative z-20 w-full bg-canvas overflow-visible"
       aria-label="FLATEL Hospitality — Find Your Place to Stay"
     >
-      {/* Slim Top Promo Code Strip (directly below navbar) */}
-      <div className="w-full border-b border-gold/25 bg-gradient-to-r from-[#16100A] via-[#261B0E] to-[#16100A] px-4 py-2 text-center">
-        <p className="text-[11px] sm:text-xs font-sans font-semibold tracking-[0.14em] uppercase text-gold">
-          {isAr
-            ? "عرض لفترة محدودة: احصل على خصم خاص — استخدم الرمز الترويجي: WELCOME DEAR"
-            : "LIMITED TIME OFFER: GET A SPECIAL DISCOUNT — USE PROMO CODE: WELCOME DEAR"}
-        </p>
-      </div>
-
       {/* ======================================================== */}
       {/* 1. CINEMATIC LUXURY APARTMENT BACKGROUND & OVERLAYS      */}
       {/* ======================================================== */}
@@ -105,17 +96,10 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
         {/* ======================================================== */}
         <div className="relative z-10 w-full container-page pt-8 sm:pt-12 lg:pt-14 pb-3 sm:pb-8">
           <div className={cn("max-w-2xl", isAr ? "text-right" : "text-left")}>
-            {/* Luxury Eyebrow Text & Golden Horizontal Accent */}
-            <div data-hero-item className={cn("flex items-center gap-3 mb-3 sm:mb-4", isAr && "flex-row-reverse justify-end")}>
-              <div
-                data-hero-accent
-                className="w-8 sm:w-10 h-[2px] bg-gold rounded-full shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-[11px] sm:text-xs font-sans font-semibold tracking-[0.18em] text-gold uppercase">
-                {dict.home.heroBadge}
-              </span>
-            </div>
+            {/* Location & Category Eyebrow */}
+            <p data-hero-item className="eyebrow mb-3 sm:mb-4">
+              {dict.home.heroBadge}
+            </p>
 
             {/* Headline with Luxury Proportions */}
             <h1 data-hero-item className="font-heading text-fg heading-hero">
@@ -132,7 +116,7 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
             <div data-hero-item className="mt-5 sm:mt-7 hidden sm:block">
               <Link
                 href={`${localePrefix}/properties`}
-                className="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink font-sans font-semibold text-xs sm:text-sm tracking-wide transition-all duration-200 shadow-lg shadow-gold/25 active:scale-[0.98] group"
+                className="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-105 text-ink font-sans font-semibold text-xs sm:text-sm tracking-wide transition-all duration-200 shadow-[0_10px_24px_rgba(0,0,0,0.45)] active:scale-[0.98] group"
               >
                 <span>{dict.home.exploreResidences}</span>
                 {isAr ? (
@@ -159,17 +143,13 @@ export function HeroSection({ customImageUrl }: HeroSectionProps) {
           className="absolute inset-0 bg-gold-lattice opacity-[0.15] [mask-image:linear-gradient(to_bottom,transparent_0%,black_20%,black_85%,transparent_100%)]"
           aria-hidden="true"
         />
-        <div data-hero-cards className="relative z-20 w-full container-page pt-10 sm:pt-12 pb-8 space-y-7 sm:space-y-8">
+        <div data-hero-cards className="relative z-20 w-full container-page pt-10 sm:pt-12 pb-10 sm:pb-12 space-y-7 sm:space-y-8">
           {/* WHY FLATEL? Header */}
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <div className="flex items-center justify-center gap-4">
-              <span className="h-px flex-1 max-w-[260px] bg-gradient-to-r from-transparent to-gold/45" aria-hidden="true" />
-              <span className="text-xs font-sans font-semibold tracking-[0.2em] uppercase text-fg-soft">
-                {isAr ? "لماذا فلاتيل؟" : "WHY FLATEL?"}
-              </span>
-              <span className="h-px flex-1 max-w-[260px] bg-gradient-to-l from-transparent to-gold/45" aria-hidden="true" />
-            </div>
-            <h2 className="font-heading heading-section text-gold">
+          <div className="text-center max-w-3xl mx-auto space-y-2.5">
+            <p className="eyebrow">
+              {isAr ? "لماذا فلاتيل؟" : "WHY FLATEL?"}
+            </p>
+            <h2 className="font-heading heading-section text-gold text-balance">
               {isAr ? (
                 <>
                   عناوين مختلفة. معيار واحد{" "}

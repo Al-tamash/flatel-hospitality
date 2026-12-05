@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import {
   MapPin,
   ArrowRight,
-  Compass,
   Navigation,
   Loader2,
   AlertCircle,
@@ -375,23 +374,20 @@ export function BranchHub({ className }: BranchHubProps) {
   );
 
   const iconButton =
-    "h-7 w-7 rounded-full bg-canvas/85 border border-line text-fg flex items-center justify-center cursor-pointer";
+    "h-9 w-9 rounded-full bg-canvas/85 border border-line text-fg flex items-center justify-center cursor-pointer";
 
   return (
     <section
       id="locations"
-      className={cn("relative w-full bg-canvas py-16 sm:py-20 lg:py-24 select-none overflow-hidden", className)}
+      className={cn("relative w-full bg-canvas py-12 sm:py-16 overflow-hidden", className)}
       aria-labelledby="branch-hub-heading"
     >
-      {/* Anchor alias for #branches navigation */}
+      {/* Anchor alias for #branches and #hospitals navigation */}
       <span id="branches" className="absolute -top-24 pointer-events-none" aria-hidden="true" />
+      <span id="hospitals" className="absolute -top-24 pointer-events-none" aria-hidden="true" />
 
       <div
         className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.13] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-ambient-gold-glow"
         aria-hidden="true"
       />
 
@@ -399,11 +395,6 @@ export function BranchHub({ className }: BranchHubProps) {
         {/* 1. Heading + stats */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-2">
           <div className="max-w-2xl space-y-3 text-start">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold/10 border border-gold/30 text-xs sm:text-sm font-sans font-semibold tracking-[0.14em] text-gold uppercase">
-              <Compass className="w-4 h-4 text-gold" />
-              <span>{isAr ? "أصالة حيدر أباد" : "ROOTED IN HYDERABAD"}</span>
-            </div>
-
             <h2
               id="branch-hub-heading"
               className="font-heading text-fg heading-section"
@@ -424,6 +415,17 @@ export function BranchHub({ className }: BranchHubProps) {
                 ? "استكشف فروع فلاتيل في حيدر أباد واعثر على شقق مريحة للإقامة بالقرب من وجهاتك الهامة."
                 : "Explore FLATEL locations across Hyderabad and discover comfortable Flatels to stay near the places that matter to you."}
             </p>
+
+            <div className="pt-0.5">
+              <Link
+                href={`${localePrefix}/hospitals`}
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gold hover:text-gold-bright hover:underline transition-colors"
+              >
+                <Cross className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isAr ? "تصفح دليل المستشفيات والمسافات في حيدر أباد" : "Explore Hyderabad Hospital Travel Guide"}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0 w-full sm:w-auto">

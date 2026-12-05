@@ -344,31 +344,17 @@ export function AmenitiesSection({ className }: AmenitiesSectionProps) {
     <section
       id="amenities"
       className={cn(
-        "scroll-mt-20 relative w-full bg-canvas text-fg section-y overflow-hidden",
+        "scroll-mt-20 relative w-full bg-canvas text-fg py-10 sm:py-14 overflow-hidden",
         className
       )}
       aria-labelledby="amenities-heading"
     >
-      {/* Subtle Warm Luxury Ambient Glow + Gold Lattice Backdrop */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-gold-lattice opacity-[0.14] [mask-image:radial-gradient(ellipse_at_center,black_45%,transparent_95%)]"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[550px] bg-ambient-gold-glow opacity-70"
-        aria-hidden="true"
-      />
-
       <div className="container-page relative z-10 space-y-8 sm:space-y-10">
         {/* 1. Header */}
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
-          <p className="eyebrow">
-            {isAr ? "خدمات وتجهيزات فندقية متكاملة" : "THE FLATEL EXPERIENCE"}
-          </p>
-
           <h2
             id="amenities-heading"
-            className="font-heading text-fg heading-section"
+            className="font-heading text-fg heading-section text-balance"
           >
             {isAr ? (
               <>

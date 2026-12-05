@@ -108,7 +108,6 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
         const urlKids = sp.get("kids") || sp.get("children");
         const urlPurpose = sp.get("purpose");
         const urlAddons = sp.get("addons");
-        if (sp.get("pickDates") === "1") setAutoOpenCheckIn(true);
 
         // 1. Dates
         let parsedIn: Date | undefined = undefined;
@@ -372,8 +371,8 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
                 </div>
               </div>
 
-              {/* Nightly Price Banner for immediate understanding */}
-              <div className="flex items-baseline gap-2 pt-2">
+              {/* Nightly Price Banner (mobile/tablet only — desktop shows live rate in sticky card) */}
+              <div className="flex lg:hidden items-baseline gap-2 pt-2">
                 <span className="font-heading text-2xl sm:text-3xl font-normal text-fg tabular-nums">
                   ₹{room.basePricePerNight.toLocaleString("en-IN")}
                 </span>
@@ -452,7 +451,7 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
           {/* ====================================================== */}
           {/* RIGHT COLUMN: Sticky Booking Panel                     */}
           {/* ====================================================== */}
-          <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-[88px] space-y-4">
             <div id="reservation-panel" className="w-full max-w-xl mx-auto lg:max-w-none">
               <React.Suspense
                 fallback={

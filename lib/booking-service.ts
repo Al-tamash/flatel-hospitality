@@ -5,6 +5,7 @@ import {
   SelectedPaidAddon,
 } from "@/types/booking";
 import { calculateFlatelPrice, FareCalculationResult } from "@/lib/pricing";
+import { getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { InventoryService } from "@/lib/inventory-service";
 import { CalendarService } from "@/lib/calendar-service";
@@ -24,6 +25,8 @@ export interface CreateBookingData {
   selectedAddons?: SelectedPaidAddon[];
   /** Flatel Member ID (e.g. FL-AB12CD). Verified server-side against the guest's email or phone. */
   memberCode?: string;
+  /** Optional promo code (e.g. WELCOME DEAR). Verified server-side against ACTIVE_PROMO_CODES. */
+  promoCode?: string;
   guest: {
     fullName: string;
     email: string;
@@ -328,14 +331,18 @@ export class BookingService {
       }
     }
 
+    const verifiedPromo = resolvePromoCode(data.promoCode);
+    const listPricePerNight = getPromoListPricePerNight(room.basePricePerNight);
+
     const fareResult: FareCalculationResult = calculateFlatelPrice({
       nights: diffDays,
-      basePricePerNight: room.basePricePerNight,
+      basePricePerNight: listPricePerNight,
       baseAdults: room.baseAdults,
       selectedAdults: data.adultsCount,
       selectedKids: data.kidsCount,
       extraPersonFee: room.extraPersonFeePerNight,
       selectedPaidAddons: verifiedAddons,
+      promoDiscountRate: verifiedPromo?.discountRate,
       memberDiscountRate: verifiedMember ? getMembershipTier(verifiedMember.tier).discountPercent / 100 : undefined,
     });
 

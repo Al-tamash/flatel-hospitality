@@ -20,6 +20,8 @@ import {
 import { getRoomById, ALL_MASTER_ADDONS, type RoomDetail } from "@/lib/mock-rooms";
 import { getBranchBySlug, BRAND_NAME } from "@/lib/constants";
 import { calculateFlatelPrice, type FareCalculationResult } from "@/lib/pricing";
+import { WELCOME_PROMO, getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
+import { PromoCodeBox } from "@/components/booking/promo-code-box";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -114,6 +116,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
       ? (rawPurpose as "medical" | "wedding" | "tourism" | "corporate" | "family")
       : "accommodation_only";
   const addonsParam = searchParams.get("addons") || "";
+  const promoParam = searchParams.get("promo");
   const nights = getNights(checkInParam, checkOutParam);
   const areDatesValid = nights > 0;
 
@@ -158,6 +161,11 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
   const [memberCode, setMemberCode] = React.useState("");
   const [memberCheck, setMemberCheck] = React.useState<{ status: "idle" | "checking" | "error"; message?: string }>({ status: "idle" });
   const [appliedMember, setAppliedMember] = React.useState<{ code: string; name: string; percent: number; email: string; phone: string } | null>(null);
+  const [appliedPromoCode, setAppliedPromoCode] = React.useState<string | null>(() => {
+    if (promoParam === "none") return null;
+    const resolved = resolvePromoCode(promoParam);
+    return resolved ? resolved.code : WELCOME_PROMO.code;
+  });
   const draftRef = React.useRef<CheckoutDraft>({});
   const formStorageKey = `flatel-checkout:guest-details:${propertySlug || "missing-property"}`;
 
@@ -263,23 +271,26 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
   const activeMember =
     appliedMember && appliedMember.email === email.trim().toLowerCase() && appliedMember.phone === phone.trim() ? appliedMember : null;
 
+  const activePromo = React.useMemo(() => resolvePromoCode(appliedPromoCode), [appliedPromoCode]);
+
   const fareResult = React.useMemo(() => {
     if (!room || !areDatesValid || adultsParam < 1 || kidsParam < 0) return EMPTY_FARE;
     try {
       return calculateFlatelPrice({
         nights,
-        basePricePerNight: room.basePricePerNight,
+        basePricePerNight: getPromoListPricePerNight(room.basePricePerNight),
         baseAdults: room.baseAdults,
         selectedAdults: adultsParam,
         selectedKids: kidsParam,
         extraPersonFee: room.extraPersonFeePerNight,
         selectedPaidAddons: selectedAddonList.filter((addon) => addon.price > 0),
+        promoDiscountRate: activePromo?.discountRate,
         memberDiscountRate: activeMember ? activeMember.percent / 100 : undefined,
       });
     } catch {
       return EMPTY_FARE;
     }
-  }, [room, areDatesValid, nights, adultsParam, kidsParam, selectedAddonList, activeMember]);
+  }, [room, areDatesValid, nights, adultsParam, kidsParam, selectedAddonList, activeMember, activePromo]);
 
   const handleApplyMember = async () => {
     const code = memberCode.trim();
@@ -402,6 +413,7 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
           stayPurpose: purposeParam,
           selectedAddons: selectedAddonList,
           memberCode: activeMember?.code,
+          promoCode: activePromo?.normalized,
           guest: { fullName, email, phone, specialRequests, isInternational },
         }),
       });
@@ -539,6 +551,17 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
         </Link>
       </div>
 
+      <div className="mt-4">
+        <PromoCodeBox
+          appliedPromoCode={appliedPromoCode}
+          onPromoChange={setAppliedPromoCode}
+          discountAmount={fareResult.baseRentDiscount}
+          discountSource={fareResult.discountSource}
+          activeDiscountPercent={Math.round(fareResult.discountRate * 100)}
+          locale={locale}
+        />
+      </div>
+
       <div className="mt-4 border-t border-line-soft pt-4">
         <h3 className="text-sm font-semibold text-foreground">{locale === "ar" ? "تفاصيل الأسعار" : "Price breakdown"}</h3>
         {!areDatesValid ? (
@@ -556,9 +579,11 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
                 <span>
                   {fareResult.discountSource === "member"
                     ? (locale === "ar" ? `سعر العضو (${Math.round(fareResult.discountRate * 100)}%)` : `Member rate (${Math.round(fareResult.discountRate * 100)}%)`)
-                    : (locale === "ar" ? `خصم المدة (${Math.round(fareResult.discountRate * 100)}%)` : `Stay discount (${Math.round(fareResult.discountRate * 100)}%)`)}
+                    : fareResult.discountSource === "promo"
+                      ? (locale === "ar" ? `خصم الرمز الترويجي (${Math.round(fareResult.discountRate * 100)}%)` : `Promo ${appliedPromoCode} (${Math.round(fareResult.discountRate * 100)}% off)`)
+                      : (locale === "ar" ? `خصم المدة (${Math.round(fareResult.discountRate * 100)}%)` : `Stay discount (${Math.round(fareResult.discountRate * 100)}%)`)}
                 </span>
-                <span className="tabular-nums">−{formatMoney(fareResult.baseRentDiscount)}</span>
+                <span className="tabular-nums text-success">−{formatMoney(fareResult.baseRentDiscount)}</span>
               </div>
             )}
             {fareResult.extraGuestsTotal > 0 && (
@@ -573,9 +598,20 @@ function SingleCheckoutView({ locale = "en" }: CheckoutViewProps) {
                 <span className="tabular-nums text-foreground">{formatMoney(fareResult.addonsTotal)}</span>
               </div>
             )}
-            <div className="flex justify-between gap-3 border-t border-line-soft pt-3 font-semibold text-foreground">
-              <span>{dict.checkout.totalStay}</span>
-              <span className="tabular-nums">{formatMoney(fareResult.grossTotal)}</span>
+            {fareResult.baseRentDiscount > 0 && (
+              <div className="flex justify-between gap-3 border-t border-line-soft pt-2.5 text-sm font-semibold text-success">
+                <span>{locale === "ar" ? "إجمالي التوفير" : "Your savings"}</span>
+                <span className="tabular-nums">{formatMoney(fareResult.baseRentDiscount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between items-baseline gap-3 border-t border-line-soft pt-3 font-semibold text-foreground">
+              <div>
+                <span className="block">{locale === "ar" ? "السعر الإجمالي" : "Total price"}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {locale === "ar" ? "شامل الضرائب والرسوم" : "Including taxes & fees"}
+                </span>
+              </div>
+              <span className="tabular-nums text-base">{formatMoney(fareResult.grossTotal)}</span>
             </div>
             {fareResult.servicesPrepaid > 0 ? (
               <>

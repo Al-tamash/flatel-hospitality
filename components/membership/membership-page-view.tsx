@@ -3,6 +3,7 @@ import { ArrowRight, Crown } from "lucide-react";
 import { Starlight } from "@/components/effects/starlight";
 import { MembershipCard } from "@/components/membership/membership-card";
 import { MembershipPlans } from "@/components/membership/membership-plans";
+import { MembershipSilkBackdrop } from "@/components/membership/membership-silk-backdrop";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 import { getCardContent, getMembershipContent } from "@/lib/membership/membership-content";
 
@@ -11,16 +12,14 @@ export function MembershipPageView({ locale }: { locale: "en" | "ar" }) {
   const content = getMembershipContent(locale);
   const joinUrl = WHATSAPP_CONFIG.getUrl(content.whatsappMessage);
   const propertiesHref = locale === "ar" ? "/ar/properties" : "/properties";
+  const isRtl = locale === "ar";
 
   return (
     <div className="bg-[#1B060D] text-[#FAF0E2]">
-      {/* Hero — Royal Maroon & Cream/Gold palette scoped exclusively to Membership */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#2B0915] via-[#1E060F] to-[#1B060D] border-b border-[#E5C178]/25">
-        <Starlight seed={77} density={120} />
-        <div
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[960px] max-w-full h-[500px] bg-[radial-gradient(ellipse_at_top,rgba(148,27,63,0.34)_0%,rgba(229,193,120,0.12)_42%,transparent_72%)]"
-          aria-hidden="true"
-        />
+      {/* Hero — Royal Maroon & Champagne Gold Silk palette scoped exclusively to Membership */}
+      <section className="relative w-full overflow-hidden bg-[#1B060D] border-b border-[#E5C178]/30">
+        <MembershipSilkBackdrop isRtl={isRtl} variant="hero" />
+        <Starlight seed={77} density={70} />
         <div className="relative z-10 container-page py-14 sm:py-20 grid gap-12 lg:grid-cols-2 lg:gap-16 items-center animate-membership-zoom">
           <div className="space-y-6 text-center lg:text-start">
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#E5C178]/50 bg-[#3B0D1D]/70 text-xs font-semibold uppercase tracking-[0.18em] text-[#F5DEC0]">

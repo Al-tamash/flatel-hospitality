@@ -283,10 +283,17 @@ export function purposeHref(id: PurposeId, locale: Locale): string {
   return `${locale === "ar" ? "/ar" : ""}/stays/${id}`;
 }
 
-/** Wedding and family guests see the largest flats first; other purposes keep the default order. */
+/** Wedding and family guests see the largest flats first; family packages feature 2, 3 & 4 BHK flats. */
 export function recommendFlats<T extends { slug: string; maxAdults: number }>(id: PurposeId, rooms: T[]): T[] {
-  if (id !== "wedding" && id !== "family") return [...rooms];
-  return [...rooms].sort((a, b) => b.maxAdults - a.maxAdults);
+  if (id === "family") {
+    const multiBedroom = rooms.filter((r) => !/^1[-_ ]?bhk/i.test(r.slug));
+    const pool = multiBedroom.length > 0 ? multiBedroom : rooms;
+    return [...pool].sort((a, b) => b.maxAdults - a.maxAdults);
+  }
+  if (id === "wedding") {
+    return [...rooms].sort((a, b) => b.maxAdults - a.maxAdults);
+  }
+  return [...rooms];
 }
 
 // Generic words that don't identify a service on their own

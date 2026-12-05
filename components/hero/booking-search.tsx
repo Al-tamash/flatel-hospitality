@@ -45,11 +45,11 @@ export function BookingSearch({ initialBranch = null, className }: BookingSearch
   const [adults, setAdults] = React.useState(2);
   const [childrenCount, setChildrenCount] = React.useState(0);
 
-  // 4. Merged Flat & Occupancy State
-  const [selectedFlatTypes, setSelectedFlatTypes] = React.useState<string>("1bhk");
+  // 4. Merged Flat & Occupancy State (default to "all" so every branch shows matching units)
+  const [selectedFlatTypes, setSelectedFlatTypes] = React.useState<string>("all");
   const [selectedUnits, setSelectedUnits] = React.useState(1);
   const [flatOccupancySummary, setFlatOccupancySummary] = React.useState<string>(() =>
-    isAr ? "شقة ١ غرف وصالة · ضيفان" : "1 BHK · 2 Guests"
+    isAr ? "أي شقة · ضيفان" : "Any Flatel · 2 Guests"
   );
   const [flatOccupancyState, setFlatsOccupancyState] = React.useState<Record<string, FlatOccupancyState> | null>(null);
   const [isFlatOccupancyModalOpen, setIsFlatOccupancyModalOpen] = React.useState(false);

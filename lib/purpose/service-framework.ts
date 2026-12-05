@@ -23,9 +23,61 @@ export type FrameworkIconKey =
   | "compass"
   | "ticket";
 
+export type FrameworkItemIconKey =
+  | "apartment"
+  | "signature-stay"
+  | "baby-cot"
+  | "high-chair"
+  | "baby-carrier"
+  | "baby-feeding"
+  | "baby-stroller"
+  | "suki-toys"
+  | "breast-pump"
+  | "washing-machine"
+  | "drying-stand"
+  | "iron-board"
+  | "crockery"
+  | "cutlery"
+  | "kitchen-appliances"
+  | "smart-tv"
+  | "board-games"
+  | "football"
+  | "bp-machine"
+  | "glucometer"
+  | "pulse-oximeter"
+  | "thermometer"
+  | "heart-monitor"
+  | "patient-bed"
+  | "overbed-table"
+  | "iv-pole"
+  | "medical-cart"
+  | "walker"
+  | "emergency-helpline"
+  | "ambulance"
+  | "doctor-contact"
+  | "concierge-care"
+  | "hospital-directory"
+  | "caregiver"
+  | "physiotherapy"
+  | "custom-meals"
+  | "doctor-visit"
+  | "airport-transfer"
+  | "shuttle"
+  | "medicine-delivery"
+  | "tourist-map"
+  | "tourism-booklet"
+  | "top-restaurants"
+  | "local-food"
+  | "shopping-markets"
+  | "sightseeing-cab"
+  | "heritage-walk"
+  | "photographer"
+  | "excursion-package";
+
 export interface FrameworkServiceItem {
   name: string;
   description: string;
+  icon: FrameworkItemIconKey;
   badges?: ServiceBadge[];
 }
 
@@ -63,11 +115,13 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Serviced Apartments",
+            icon: "apartment",
             description:
               "Spacious, fully functional flats designed for families to enjoy privacy, togetherness, and a relaxed home-like environment.",
           },
           {
             name: "Premium Signature Stay",
+            icon: "signature-stay",
             description:
               "Memorable living experience featuring refined interiors, pleasant signature fragrance, spotless cleanliness, and comfortable bedding.",
           },
@@ -82,30 +136,37 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Baby Cot",
+            icon: "baby-cot",
             description: "Safe, dedicated sleeping crib for peaceful infant rest.",
           },
           {
             name: "High Chair",
+            icon: "high-chair",
             description: "Sturdy dining chair for comfortable and safe baby feeding.",
           },
           {
             name: "Ergonomic Baby Carrier",
+            icon: "baby-carrier",
             description: "Hands-free, comfortable carrier for effortless mobility with your baby.",
           },
           {
             name: "Baby Feeding Set",
+            icon: "baby-feeding",
             description: "Sanitized, infant-safe bowls, spoons, and feeding essentials.",
           },
           {
             name: "Baby Stroller",
+            icon: "baby-stroller",
             description: "Easy-fold stroller for convenient indoor and outdoor family walks.",
           },
           {
             name: "Suki Toys",
+            icon: "suki-toys",
             description: "Soft, engaging squeaky toys to keep toddlers entertained.",
           },
           {
             name: "Breast Pump",
+            icon: "breast-pump",
             description: "Hygienic silicone pump providing convenience for nursing mothers.",
           },
         ],
@@ -119,15 +180,18 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Automatic Washing Machine with Detergent Powder",
+            icon: "washing-machine",
             description:
               "Complete independence to wash clothes on-site without extra laundry bills or garment damage risks.",
           },
           {
             name: "Cloth Drying Stand",
+            icon: "drying-stand",
             description: "Foldable stand for convenient indoor or balcony air-drying.",
           },
           {
             name: "Iron with Ironing Board",
+            icon: "iron-board",
             description: "Dedicated ironing table and iron box for crisp, wrinkle-free outfits anytime.",
           },
         ],
@@ -141,14 +205,17 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Premium Signature FLATEL Crockery",
+            icon: "crockery",
             description: "High-grade, elegant dining plates and glassware superior to standard hotel ware.",
           },
           {
             name: "Premium Signature Flatware Cutlery",
+            icon: "cutlery",
             description: "Vintage golden cutlery set crafted for a refined dining experience.",
           },
           {
             name: "Kitchen Appliances (Fridge, Water Purifier, Rice Cooker, Electric Stove, Tea Kettle, Microwave)",
+            icon: "kitchen-appliances",
             description: "Complete self-cooking and storage setup for fresh family meals and purified drinking water.",
           },
         ],
@@ -162,14 +229,17 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Smart TV (OTT Apps)",
+            icon: "smart-tv",
             description: "High-definition Smart TV with ready access to Amazon Prime Video and Netflix for family movie nights.",
           },
           {
             name: "Board Games",
+            icon: "board-games",
             description: "Classic indoor games including Carrom Board, Ludo, and Chess for quality family bonding.",
           },
           {
             name: "Football",
+            icon: "football",
             description: "Recreational football provided for active outdoor play and leisure.",
           },
         ],
@@ -190,22 +260,27 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Automated BP Machine",
+            icon: "bp-machine",
             description: "Easy digital blood pressure tracking at your convenience.",
           },
           {
             name: "Glucometer",
+            icon: "glucometer",
             description: "Quick, reliable blood glucose level monitoring in the apartment.",
           },
           {
             name: "Pulse Oximeter",
+            icon: "pulse-oximeter",
             description: "Instant oxygen saturation (SpO2) and pulse rate checks.",
           },
           {
             name: "Infrared Thermometer",
+            icon: "thermometer",
             description: "Contactless, accurate body temperature readings.",
           },
           {
             name: "Portable Heart Rate Monitor",
+            icon: "heart-monitor",
             description: "Continuous cardiac rhythm tracking for post-treatment peace of mind.",
           },
         ],
@@ -219,22 +294,27 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Adjustable Patient Bed",
+            icon: "patient-bed",
             description: "Ergonomic reclining medical bed for restful patient recovery.",
           },
           {
             name: "Overbed Table",
+            icon: "overbed-table",
             description: "Height-adjustable bedside table for comfortable meals and reading.",
           },
           {
             name: "IV Pole",
+            icon: "iv-pole",
             description: "Sturdy mobile stand for safe intravenous fluid administration.",
           },
           {
             name: "Medical Cart",
+            icon: "medical-cart",
             description: "Organized trolley to keep medicines and dressings neatly accessible.",
           },
           {
             name: "Walkers & Walking Sticks",
+            icon: "walker",
             description: "Supportive mobility aids for safe indoor movement during recovery.",
           },
         ],
@@ -248,22 +328,27 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "24/7 Dedicated Emergency Helpline",
+            icon: "emergency-helpline",
             description: "Direct round-the-clock assistance for any urgent medical situation.",
           },
           {
             name: "Direct Ambulance Service",
+            icon: "ambulance",
             description: "Direct contact number of authorized ambulance providers for immediate dispatch whenever needed.",
           },
           {
             name: "On-Call Doctor & Nurse Contact",
+            icon: "doctor-contact",
             description: "Direct contact numbers of certified doctors and nurses so you can select the specialist you require.",
           },
           {
             name: "FLATEL Concierge Care Team",
+            icon: "concierge-care",
             description: "On-call team ready to deliver and set up required clinical furniture or medical devices directly at your flat.",
           },
           {
             name: "Nearby Hospital & Emergency Helplines",
+            icon: "hospital-directory",
             description: "Quick-dial directory for nearby hospitals, Police, Fire, and Women Helpline.",
           },
         ],
@@ -276,21 +361,25 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Caregiver Support",
+            icon: "caregiver",
             description: "Trained personal attendants to assist patients with sitting, standing, mobility, and daily feeding needs.",
             badges: ["PAID"],
           },
           {
             name: "Physiotherapy",
+            icon: "physiotherapy",
             description: "We connect you with certified physiotherapists at no coordination fee; therapist session charges apply directly.",
             badges: ["PAID", "FREE COORDINATION"],
           },
           {
             name: "Customized Meal Preparation",
+            icon: "custom-meals",
             description: "Dietician-aligned, hygienic recovery meals tailored to patient dietary restrictions.",
             badges: ["PAID"],
           },
           {
             name: "On-Call Doctor & Nurse Visits",
+            icon: "doctor-visit",
             description: "In-apartment medical visits arranged free of coordination charges; doctor/nurse consultation fees apply directly.",
             badges: ["PAID", "FREE COORDINATION"],
           },
@@ -304,21 +393,25 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Airport Pickup-Drop",
+            icon: "airport-transfer",
             description: "Comfortable, punctual airport transfers for patients and accompanying family members.",
             badges: ["PAID"],
           },
           {
             name: "Dedicated Shuttle Services",
+            icon: "shuttle",
             description: "Scheduled, reliable transport for routine hospital checkups and diagnostic visits.",
             badges: ["PAID"],
           },
           {
             name: "Emergency Ambulance Coordination",
+            icon: "ambulance",
             description: "Zero-fee emergency ambulance arrangement and rapid hospital transfer support.",
             badges: ["FREE"],
           },
           {
             name: "Medicine Delivery Support",
+            icon: "medicine-delivery",
             description: "Unlimited free doorstep delivery of prescribed medicines directly to your FLATEL apartment, day or night.",
             badges: ["FREE"],
           },
@@ -340,10 +433,12 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Large Hyderabad Tourist Map",
+            icon: "tourist-map",
             description: "Easy-to-read city map highlighting major landmarks, routes, and heritage zones.",
           },
           {
             name: "Branch-Specific Tourism Booklet",
+            icon: "tourism-booklet",
             description:
               "Curated local guide with exact monument timings, entry ticket prices, weekly off-days, and distances from your FLATEL branch.",
           },
@@ -358,14 +453,17 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Hyderabad Top Restaurants List",
+            icon: "top-restaurants",
             description: "Handpicked directory of iconic fine-dining and authentic Hyderabadi biryani restaurants.",
           },
           {
             name: "Nearby Local Food Joints",
+            icon: "local-food",
             description: "Verified list of popular neighborhood eateries, cafes, and street-food spots within walking or short driving distance.",
           },
           {
             name: "Authentic Shopping & Famous Markets",
+            icon: "shopping-markets",
             description:
               "Insider guide to Hyderabad's renowned Pearl markets, traditional lacquer bangles (Laad Bazaar), and authentic Ittar/perfumes.",
           },
@@ -380,10 +478,12 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Airport & Station Pickup-Drop",
+            icon: "airport-transfer",
             description: "Hassle-free arrival and departure transfers from airport or railway stations.",
           },
           {
             name: "Dedicated Sightseeing Cab (Full-Day & Multi-Day)",
+            icon: "sightseeing-cab",
             description: "Private, air-conditioned cab with an experienced local driver for flexible city exploration.",
           },
         ],
@@ -397,10 +497,12 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Personal Heritage Tour Guide & Old City Walk",
+            icon: "heritage-walk",
             description: "Knowledgeable local storyteller for immersive walking tours through historic Charminar and Old City lanes.",
           },
           {
             name: "Full-Day Photographer & Videographer",
+            icon: "photographer",
             description: "Professional visual coverage to capture candid family moments and travel memories across Hyderabad.",
           },
         ],
@@ -414,6 +516,7 @@ export const SERVICE_FRAMEWORK: Record<FrameworkPurposeId, ServiceFrameworkSecti
         items: [
           {
             name: "Ramoji Film City All-Inclusive Package (Tickets, Cab & Meals)",
+            icon: "excursion-package",
             description: "Complete, stress-free day trip bundling round-trip private cab, studio entry passes, and meals.",
           },
         ],
