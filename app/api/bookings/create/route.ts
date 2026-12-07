@@ -1,21 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService, CreateBookingData } from "@/lib/booking-service";
-import { getRazorpayClient } from "@/lib/razorpay/client";
+import { getRazorpayClient, isRazorpayConfigured } from "@/lib/razorpay/client";
 
 export async function POST(req: NextRequest) {
   try {
-    const keyId = process.env.RAZORPAY_KEY_ID || "";
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
-    const hasRazorpayCredentials = keyId.startsWith("rzp_") && keySecret.length > 0;
-    const isNonProduction = process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV === "preview";
-
-    if (!hasRazorpayCredentials || (isNonProduction && !keyId.startsWith("rzp_test_"))) {
-      return NextResponse.json(
-        { success: false, error: "Secure test payment is not configured for this environment." },
-        { status: 503 }
-      );
-    }
-
     const body: CreateBookingData = await req.json();
 
     // 1. Basic body presence check
@@ -36,7 +24,22 @@ export async function POST(req: NextRequest) {
     // 2. Server-side validation & booking intent creation
     const { booking, advancePayablePaise } = await BookingService.createBookingIntent(body);
 
-    // 3. Create a real order in the configured Razorpay account; never mint test-shaped orders.
+    // 3. When Razorpay is not configured yet, keep the booking as a pending request for WhatsApp confirmation.
+    if (!isRazorpayConfigured()) {
+      return NextResponse.json({
+        success: true,
+        mode: "request",
+        bookingId: booking.id,
+        bookingCode: booking.bookingCode,
+        pricing: booking.pricing,
+        advancePayable: booking.pricing.advancePayable,
+        currency: "INR",
+        redirectUrl: `/booking-confirmation/${booking.bookingCode}`,
+      });
+    }
+
+    // 4. Create a real order in the configured Razorpay account; never mint test-shaped orders.
+    const keyId = process.env.RAZORPAY_KEY_ID || "";
     let orderId: string;
     try {
       const razorpay = getRazorpayClient();
@@ -67,6 +70,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      mode: "razorpay",
       bookingId: booking.id,
       bookingCode: booking.bookingCode,
       pricing: booking.pricing,

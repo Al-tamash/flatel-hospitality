@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService } from "@/lib/booking-service";
+import { isRazorpayConfigured } from "@/lib/razorpay/client";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -17,7 +18,14 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       );
     }
 
-    if (booking.bookingStatus !== "confirmed" || booking.paymentStatus !== "advance_paid") {
+    const isConfirmedPaid =
+      booking.bookingStatus === "confirmed" && booking.paymentStatus === "advance_paid";
+    const isPendingRequestFallback =
+      !isRazorpayConfigured() &&
+      booking.bookingStatus === "pending" &&
+      booking.paymentStatus === "pending";
+
+    if (!isConfirmedPaid && !isPendingRequestFallback) {
       return NextResponse.json(
         { success: false, error: "This reservation has not been confirmed." },
         { status: 409 }

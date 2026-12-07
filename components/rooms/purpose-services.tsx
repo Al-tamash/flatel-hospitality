@@ -21,6 +21,7 @@ interface PurposeServicesProps {
   selectedAddonIds: string[];
   onSelectPurpose(id: PurposeId | "accommodation_only"): void;
   onToggleAddon(id: string): void;
+  compact?: boolean;
 }
 
 const CHIP_IDS = [...PURPOSE_IDS, "accommodation_only"] as const;
@@ -31,6 +32,7 @@ export function PurposeServices({
   selectedAddonIds,
   onSelectPurpose,
   onToggleAddon,
+  compact = false,
 }: PurposeServicesProps) {
   const isAr = usePathname()?.startsWith("/ar") ?? false;
   const locale = isAr ? "ar" : "en";
@@ -45,16 +47,20 @@ export function PurposeServices({
   };
 
   return (
-    <div id="purpose-services" className="space-y-4 scroll-mt-28">
+    <div id="purpose-services" className={cn("scroll-mt-28", compact ? "space-y-3" : "space-y-4")}>
       <div>
-        <h2 className="font-heading text-fg heading-sub">
-          {isAr ? "ما سبب زيارتك إلى حيدر أباد؟" : "What brings you to Hyderabad?"}
+        <h2 className={cn("font-heading text-fg", compact ? "text-lg" : "heading-sub")}>
+          {compact
+            ? (isAr ? "الغرض من الإقامة (اختياري)" : "Stay purpose (optional)")
+            : (isAr ? "ما سبب زيارتك إلى حيدر أباد؟" : "What brings you to Hyderabad?")}
         </h2>
-        <p className="text-xs text-fg-muted mt-0.5">
-          {isAr
-            ? "اختر الغرض من إقامتك لعرض الخدمات المجانية والإضافية المناسبة لك."
-            : "Pick your reason for travelling to see the free and add-on services that come with it."}
-        </p>
+        {!compact && (
+          <p className="text-xs text-fg-muted mt-0.5">
+            {isAr
+              ? "اختر الغرض من إقامتك لعرض الخدمات المجانية والإضافية المناسبة لك."
+              : "Pick your reason for travelling to see the free and add-on services that come with it."}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={isAr ? "الغرض من الإقامة" : "Stay purpose"}>

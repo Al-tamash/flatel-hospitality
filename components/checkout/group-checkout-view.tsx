@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CreditCard, Layers, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CreditCard, Layers, MessageSquare, ShieldCheck } from "lucide-react";
 import type { RoomDetail } from "@/lib/mock-rooms";
 import { BRAND_NAME } from "@/lib/constants";
 import { calculateFlatelPrice, type FareCalculationResult } from "@/lib/pricing";
@@ -34,7 +34,13 @@ function getNights(checkIn: string, checkOut: string) {
 
 
 /** Checkout for several flats booked together: one payment, one voucher. */
-export function GroupCheckoutView({ locale = "en" }: { locale?: Locale }) {
+export function GroupCheckoutView({
+  locale = "en",
+  paymentGatewayConfigured = true,
+}: {
+  locale?: Locale;
+  paymentGatewayConfigured?: boolean;
+}) {
   const isAr = locale === "ar";
   const basePath = isAr ? "/ar" : "";
   const router = useRouter();
@@ -188,6 +194,11 @@ export function GroupCheckoutView({ locale = "en" }: { locale?: Locale }) {
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Could not start your reservation.");
 
+      if (data.mode === "request" || !data.orderId) {
+        router.push(`${basePath}/booking-confirmation/${data.bookingCode}`);
+        return;
+      }
+
       const groupCode: string = data.groupCode;
       const releaseHold = (reason: string) => void postVerify({ groupCode, paymentFailed: true, reason }).catch(() => undefined);
 
@@ -321,12 +332,15 @@ export function GroupCheckoutView({ locale = "en" }: { locale?: Locale }) {
                 selectedAddonIds={addonIds}
                 onSelectPurpose={handleSelectPurpose}
                 onToggleAddon={handleToggleAddon}
+                compact
               />
-              <p className="mt-3 text-xs text-muted-foreground">
-                {isAr
-                  ? "تُحتسب الخدمات مرة واحدة لكامل الحجز وتُدفع كاملة الآن، وهي غير قابلة للاسترداد."
-                  : "Services are charged once for the whole booking, paid in full now, and are non-refundable."}
-              </p>
+              {addonIds.length > 0 && (
+                <p className="mt-2.5 text-xs text-muted-foreground">
+                  {isAr
+                    ? "تُحتسب الخدمات مرة واحدة لكامل الحجز وتُدفع كاملة الآن، وهي غير قابلة للاسترداد."
+                    : "Selected add-ons are charged once and paid in full alongside your 20% advance (non-refundable)."}
+                </p>
+              )}
             </div>
 
             <div>
@@ -335,12 +349,12 @@ export function GroupCheckoutView({ locale = "en" }: { locale?: Locale }) {
             </div>
 
             <div className="border-t border-line-soft pt-5">
-              <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
-                <input type="checkbox" checked={agreeTerms} onChange={(e) => setAgreeTerms(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-primary" />
+              <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground cursor-pointer">
+                <input type="checkbox" checked={agreeTerms} onChange={(e) => setAgreeTerms(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
                 <span>
                   {isAr
-                    ? "أوافق على دفع عربون ٢٠٪ من الإقامة عن جميع الشقق الآن مع قيمة الخدمات المختارة كاملة، والمتبقي ٨٠٪ من الإقامة عند الوصول، وأدرك سياسة الإلغاء (استرداد كامل للعربون حتى ٤٨ ساعة قبل الوصول) وأن الخدمات الإضافية غير قابلة للاسترداد."
-                    : "I understand the 20% advance covers the stay of all my flats and is refundable when cancelled at least 48 hours before check-in. Any selected services are paid in full now and are non-refundable. The remaining 80% of the stay is due at the property on arrival."}
+                    ? "أوافق على سياسة الإلغاء (٤٨ ساعة) ودفع ٢٠٪ عربوناً عن جميع الشقق والباقي ٨٠٪ عند الوصول."
+                    : "I agree to the 48-hour cancellation policy and 20% advance terms for all flats (80% due at check-in)."}
                 </span>
               </label>
               {errors.terms && <p className="mt-2 text-sm text-rose-300">{errors.terms}</p>}
@@ -373,15 +387,25 @@ export function GroupCheckoutView({ locale = "en" }: { locale?: Locale }) {
               disabled={isBusy || !canPay}
               className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-fg-faint disabled:text-fg"
             >
-              <CreditCard className="h-5 w-5" />
+              {paymentGatewayConfigured ? <CreditCard className="h-5 w-5" /> : <MessageSquare className="h-5 w-5" />}
               {isBusy
-                ? isAr ? "جاري فتح بوابة الدفع الآمنة..." : "Opening secure payment…"
+                ? paymentGatewayConfigured
+                  ? isAr ? "جاري فتح بوابة الدفع الآمنة..." : "Opening secure payment…"
+                  : isAr ? "جاري إرسال طلب الحجز..." : "Sending booking request…"
                 : canPay
-                ? isAr ? `سداد ${totals.services > 0 ? "" : "عربون "}${formatMoney(totals.advance)} وتأكيد الحجز` : `Pay ${formatMoney(totals.advance)}${totals.services > 0 ? "" : " advance"} & confirm ${cart.length} flats`
+                ? !paymentGatewayConfigured
+                  ? isAr
+                    ? `إرسال طلب الحجز (${formatMoney(totals.advance)})`
+                    : `Request booking (${formatMoney(totals.advance)} advance)`
+                  : isAr
+                  ? `سداد ${totals.services > 0 ? "" : "عربون "}${formatMoney(totals.advance)} وتأكيد الحجز`
+                  : `Pay ${formatMoney(totals.advance)}${totals.services > 0 ? "" : " advance"} & confirm ${cart.length} flats`
                 : isAr ? "أكمل التفاصيل للمتابعة" : "Complete the details to continue"}
             </button>
             <p className="text-center text-xs text-fg-muted">
-              {isAr ? "لا يتم تأكيد الحجز إلا بعد نجاح التحقق من سداد العربون." : "No reservation is confirmed until payment is verified."}
+              {paymentGatewayConfigured
+                ? isAr ? "لا يتم تأكيد الحجز إلا بعد نجاح التحقق من سداد العربون." : "No reservation is confirmed until payment is verified."
+                : isAr ? "سيتم حفظ طلب الحجز ثم فتح واتساب لإرسال التفاصيل لفريق فلاتيل." : "Your request is saved first, then you can send it on WhatsApp for payment link & confirmation."}
             </p>
           </form>
         </section>

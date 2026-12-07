@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { BookingRecord } from "@/types/booking";
 import { getRoomById } from "@/lib/mock-rooms";
-import { getBranchBySlug, CONTACT_PHONE } from "@/lib/constants";
+import { getBranchBySlug, CONTACT_PHONE, WHATSAPP_CONFIG } from "@/lib/constants";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SuccessMark } from "@/components/motion/success-mark";
 import { cn } from "@/lib/utils";
@@ -175,12 +175,20 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
     : "Barkas Salala / Moghal Pura, Hyderabad, Telangana";
   const googleMapsUrl = branch?.googleMapsUrl;
 
+  const isPendingRequest =
+    booking.bookingStatus === "pending" && booking.paymentStatus === "pending";
+
   // WhatsApp Concierge message string
   const cleanPhone = booking.guest.phone.replace(/[^0-9]/g, "");
   const whatsappSummaryMessage = locale === "ar"
     ? `مرحباً ${booking.guest.fullName}، إليك تأكيد حجز إقامتك في ضيافة فلاتيل ${room ? room.title : booking.unitId} (مرجع الحجز: ${booking.bookingCode}) من ${booking.checkInDate} إلى ${booking.checkOutDate} (${booking.totalNights} ليال). العربون ٢٠٪ تم سداده بقيمة ₹${booking.pricing.advancePayable.toLocaleString("en-IN")}. المتبقي ₹${booking.pricing.balanceDueOnArrival.toLocaleString("en-IN")} عند الوصول. رابط القسيمة: ${typeof window !== "undefined" ? window.location.href : ""}`
     : `Hello ${booking.guest.fullName}, here is your FLATEL Hospitality booking confirmation for ${room ? room.title : booking.unitId} (Booking ID: ${booking.bookingCode}) from ${booking.checkInDate} to ${booking.checkOutDate} (${booking.totalNights} nights). 20% advance of ₹${booking.pricing.advancePayable.toLocaleString("en-IN")} is paid. Remaining balance ₹${booking.pricing.balanceDueOnArrival.toLocaleString("en-IN")} is due on arrival. View voucher: ${typeof window !== "undefined" ? window.location.href : ""}`;
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(whatsappSummaryMessage)}`;
+  const whatsappRequestMessage = locale === "ar"
+    ? `مرحباً ضيافة فلاتيل، أرسلت طلب حجز رقم ${booking.bookingCode} باسم ${booking.guest.fullName} (${booking.guest.phone}) للشقة ${room ? room.title : booking.unitId} من ${booking.checkInDate} إلى ${booking.checkOutDate} (${booking.totalNights} ليال). الإجمالي ₹${booking.pricing.grossTotal.toLocaleString("en-IN")} والمطلوب الآن ₹${booking.pricing.advancePayable.toLocaleString("en-IN")}. يرجى مشاركة رابط الدفع لتأكيد الحجز.`
+    : `Hello Flatel Hospitality, I submitted booking request ${booking.bookingCode} for ${room ? room.title : booking.unitId} (${booking.checkInDate} to ${booking.checkOutDate}, ${booking.totalNights} nights). Guest: ${booking.guest.fullName} (${booking.guest.phone}). Total: ₹${booking.pricing.grossTotal.toLocaleString("en-IN")}, Advance due: ₹${booking.pricing.advancePayable.toLocaleString("en-IN")}. Please share confirmation / payment link.`;
+  const whatsappUrl = isPendingRequest
+    ? WHATSAPP_CONFIG.getUrl(whatsappRequestMessage)
+    : `https://wa.me/${cleanPhone}?text=${encodeURIComponent(whatsappSummaryMessage)}`;
 
   return (
     <div className={cn("w-full min-h-screen bg-background text-fg pb-24 selection:bg-gold/20 selection:text-gold", locale === "ar" && "font-arabic")} dir={locale === "ar" ? "rtl" : "ltr"}>
@@ -196,15 +204,21 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
               </div>
               <div>
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-gold/10 border border-line text-xs font-sans font-medium text-gold uppercase tracking-[0.18em] mb-1.5">
-                  {locale === "ar" ? "تم تأكيد الحجز الفندقي" : "RESERVATION CONFIRMED"}
+                  {isPendingRequest
+                    ? (locale === "ar" ? "تم استلام طلب الحجز" : "BOOKING REQUEST RECEIVED")
+                    : (locale === "ar" ? "تم تأكيد الحجز الفندقي" : "RESERVATION CONFIRMED")}
                 </div>
                 <h1 className="font-heading text-fg heading-page">
                   {locale === "ar" ? `شكراً لك، ${booking.guest.fullName}!` : `Thank You, ${booking.guest.fullName}!`}
                 </h1>
                 <p className="mt-1 text-xs sm:text-sm text-fg-muted">
-                  {locale === "ar"
-                    ? <>تم تأمين حجزك في ضيافة فلاتيل. تم التحقق من سداد عربون <span className="font-serif oldstyle-nums text-gold">٢٠٪</span> بنجاح.</>
-                    : <>Your booking at Flatel Hospitality is secured. A <span className="font-serif oldstyle-nums text-gold">20%</span> advance has been verified.</>}
+                  {isPendingRequest
+                    ? (locale === "ar"
+                        ? "تم حفظ طلب حجزك. أرسل الطلب عبر واتساب لتأكيد التوفر واستلام رابط دفع العربون (٢٠٪)."
+                        : "Your stay request is saved. Send it on WhatsApp so our team can confirm availability and share your 20% advance payment link.")
+                    : (locale === "ar"
+                        ? <>تم تأمين حجزك في ضيافة فلاتيل. تم التحقق من سداد عربون <span className="font-serif oldstyle-nums text-gold">٢٠٪</span> بنجاح.</>
+                        : <>Your booking at Flatel Hospitality is secured. A <span className="font-serif oldstyle-nums text-gold">20%</span> advance has been verified.</>)}
                 </p>
               </div>
             </div>
@@ -219,25 +233,41 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
               </span>
               <span className="block text-xs text-fg-muted mt-0.5">
                 {locale === "ar" ? "الحالة: " : "Status: "}
-                <strong className="text-emerald-400 uppercase">
-                  {locale === "ar" && booking.bookingStatus === "confirmed" ? "مؤكد" : booking.bookingStatus}
+                <strong className={cn("uppercase", isPendingRequest ? "text-gold" : "text-emerald-400")}>
+                  {isPendingRequest
+                    ? (locale === "ar" ? "بانتظار التأكيد" : "Pending confirmation")
+                    : (locale === "ar" && booking.bookingStatus === "confirmed" ? "مؤكد" : booking.bookingStatus)}
                 </strong>
               </span>
             </div>
           </div>
 
-          {/* Action Buttons: PDF Download, Google Maps, WhatsApp */}
+          {/* Action Buttons: PDF Download (when paid) / WhatsApp Request (when pending) / Google Maps */}
           <div className="pt-6 flex flex-wrap items-center gap-3">
-            {/* Download PDF Voucher */}
-            <Button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={isDownloadingPdf}
-              className="bg-gradient-to-r from-gold via-gold to-gold-deep text-ink font-bold text-xs sm:text-sm h-11 px-5 rounded-xl gap-2 shadow-xl shadow-gold/18 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer border-none"
-            >
-              <Download className="w-4 h-4" />
-              <span>{isDownloadingPdf ? (locale === "ar" ? "جاري إنشاء القسيمة..." : "Generating PDF...") : dict.confirmation.downloadVoucher}</span>
-            </Button>
+            {isPendingRequest ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "default" }),
+                  "bg-gradient-to-r from-gold via-gold to-gold-deep text-ink font-bold text-xs sm:text-sm h-11 px-5 rounded-xl gap-2 shadow-xl shadow-gold/18 hover:brightness-105 active:scale-[0.99] transition-all border-none"
+                )}
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>{locale === "ar" ? "إرسال طلب الحجز عبر واتساب" : "Send Request on WhatsApp"}</span>
+              </a>
+            ) : (
+              <Button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isDownloadingPdf}
+                className="bg-gradient-to-r from-gold via-gold to-gold-deep text-ink font-bold text-xs sm:text-sm h-11 px-5 rounded-xl gap-2 shadow-xl shadow-gold/18 hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer border-none"
+              >
+                <Download className="w-4 h-4" />
+                <span>{isDownloadingPdf ? (locale === "ar" ? "جاري إنشاء القسيمة..." : "Generating PDF...") : dict.confirmation.downloadVoucher}</span>
+              </Button>
+            )}
 
             {/* Open Google Maps */}
             {googleMapsUrl && (
@@ -256,26 +286,35 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
               </a>
             )}
 
-            {/* WhatsApp Confirmation Link */}
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "border-line bg-surface hover:bg-raised text-fg hover:border-gold/60 text-xs sm:text-sm h-11 px-4 rounded-xl gap-2 transition-all"
-              )}
-            >
-              <MessageSquare className="w-4 h-4 text-gold" />
-              <span>{dict.confirmation.sendToWhatsapp}</span>
-            </a>
+            {/* WhatsApp Confirmation Link (shown as secondary when confirmed/paid) */}
+            {!isPendingRequest && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "border-line bg-surface hover:bg-raised text-fg hover:border-gold/60 text-xs sm:text-sm h-11 px-4 rounded-xl gap-2 transition-all"
+                )}
+              >
+                <MessageSquare className="w-4 h-4 text-gold" />
+                <span>{dict.confirmation.sendToWhatsapp}</span>
+              </a>
+            )}
           </div>
 
           {/* WhatsApp Delivery Status Notice */}
           <div className="mt-4 pt-4 border-t border-line-soft text-sm leading-relaxed text-fg-muted flex items-start gap-2.5">
             <Info className="w-4 h-4 text-gold shrink-0 mt-0.5" />
             <div>
-              {booking.notificationStatus === "sent" ? (
+              {isPendingRequest ? (
+                <span>
+                  <strong className="text-fg">{locale === "ar" ? "الخطوة التالية:" : "Next step:"}</strong>{" "}
+                  {locale === "ar"
+                    ? "اضغط على زر \"إرسال طلب الحجز عبر واتساب\" أعلاه لإرسال رقم المرجع لفريق فلاتيل وتأكيد الحجز."
+                    : <>Tap <strong className="text-gold">&ldquo;Send Request on WhatsApp&rdquo;</strong> above to share reference <strong className="font-mono text-fg">{booking.bookingCode}</strong> with our desk and confirm your stay.</>}
+                </span>
+              ) : booking.notificationStatus === "sent" ? (
                 <span className="text-emerald-400 font-medium">
                   {locale === "ar"
                     ? `تم تسليم قسيمة الحجز الفوري تلقائياً عبر واتساب إلى ${booking.guest.phone}.`
@@ -544,29 +583,67 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
                 </div>
               </div>
 
-              {/* 20% Advance Online Deposit: Verified & Paid */}
-              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 space-y-2">
+              {/* 20% Advance Online Deposit */}
+              <div
+                className={cn(
+                  "rounded-xl border p-3.5 space-y-2",
+                  isPendingRequest
+                    ? "border-gold/40 bg-gold/10"
+                    : "border-emerald-500/35 bg-emerald-500/10"
+                )}
+              >
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <div className="flex items-center gap-1.5 font-semibold text-emerald-400">
+                  <div
+                    className={cn(
+                      "flex items-center gap-1.5 font-semibold",
+                      isPendingRequest ? "text-gold" : "text-emerald-400"
+                    )}
+                  >
                     <CreditCard className="w-4 h-4" />
-                    <span>{dict.confirmation.advancePaid}</span>
+                    <span>
+                      {isPendingRequest
+                        ? (locale === "ar" ? "العربون المطلوب للتأكيد (٢٠٪)" : "Advance due to confirm")
+                        : dict.confirmation.advancePaid}
+                    </span>
                   </div>
                   <span className="font-serif oldstyle-nums text-lg font-bold text-fg">
                     ₹{booking.pricing.advancePayable.toLocaleString("en-IN")}
                   </span>
                 </div>
                 {booking.pricing.servicesPrepaid > 0 && (
-                  <div className="text-xs text-emerald-300/80 flex items-center justify-between gap-3 pt-1 border-t border-emerald-500/20">
+                  <div
+                    className={cn(
+                      "text-xs flex items-center justify-between gap-3 pt-1 border-t",
+                      isPendingRequest
+                        ? "text-fg-soft border-line-soft"
+                        : "text-emerald-300/80 border-emerald-500/20"
+                    )}
+                  >
                     <span>
                       {locale === "ar"
-                        ? `عربون الإقامة ₹${booking.pricing.flatAdvance.toLocaleString("en-IN")} + الخدمات ₹${booking.pricing.servicesPrepaid.toLocaleString("en-IN")} (مدفوعة بالكامل)`
-                        : `Stay advance ₹${booking.pricing.flatAdvance.toLocaleString("en-IN")} + services ₹${booking.pricing.servicesPrepaid.toLocaleString("en-IN")} (paid in full)`}
+                        ? `عربون الإقامة ₹${booking.pricing.flatAdvance.toLocaleString("en-IN")} + الخدمات ₹${booking.pricing.servicesPrepaid.toLocaleString("en-IN")}`
+                        : `Stay advance ₹${booking.pricing.flatAdvance.toLocaleString("en-IN")} + services ₹${booking.pricing.servicesPrepaid.toLocaleString("en-IN")}`}
                     </span>
                   </div>
                 )}
-                <div className="text-xs text-emerald-300/80 flex items-center justify-between gap-3 pt-1 border-t border-emerald-500/20">
-                  <span>{locale === "ar" ? "مرجع إيصال الدفع:" : "Receipt Ref:"}</span>
-                  <span className="font-mono text-emerald-300">{booking.gatewayPaymentId || "DIRECT-GATEWAY-TXN"}</span>
+                <div
+                  className={cn(
+                    "text-xs flex items-center justify-between gap-3 pt-1 border-t",
+                    isPendingRequest
+                      ? "text-fg-muted border-line-soft"
+                      : "text-emerald-300/80 border-emerald-500/20"
+                  )}
+                >
+                  <span>
+                    {isPendingRequest
+                      ? (locale === "ar" ? "حالة الدفع:" : "Payment status:")
+                      : (locale === "ar" ? "مرجع إيصال الدفع:" : "Receipt Ref:")}
+                  </span>
+                  <span className={cn("font-mono", isPendingRequest ? "text-gold" : "text-emerald-300")}>
+                    {isPendingRequest
+                      ? (locale === "ar" ? "الدفع عبر واتساب / عند الوصول" : "Pending via WhatsApp / arrival")
+                      : (booking.gatewayPaymentId || "DIRECT-GATEWAY-TXN")}
+                  </span>
                 </div>
               </div>
 

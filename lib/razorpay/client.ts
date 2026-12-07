@@ -25,16 +25,34 @@ export function getRazorpayClient(): Razorpay {
 
 /**
  * Returns why payments cannot run in this environment, or null when they can.
- * Preview and local environments only ever accept Razorpay test keys.
+ * - Production only accepts live keys (`rzp_live_...`); test keys are blocked so dummy payments can never confirm real bookings.
+ * - Non-production/preview never accepts live keys, and only runs test keys (`rzp_test_...`) when `ALLOW_RAZORPAY_TEST_MODE=true`.
  */
 export function getPaymentConfigError(): string | null {
   const keyId = process.env.RAZORPAY_KEY_ID || "";
   const keySecret = process.env.RAZORPAY_KEY_SECRET || "";
-  const hasCredentials = keyId.startsWith("rzp_") && keySecret.length > 0;
-  const isNonProduction = process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV === "preview";
-
-  if (!hasCredentials || (isNonProduction && !keyId.startsWith("rzp_test_"))) {
-    return "Secure test payment is not configured for this environment.";
+  if (!keySecret) {
+    return "Online payment is not configured for this environment.";
   }
+
+  const isNonProduction =
+    process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV === "preview";
+
+  if (isNonProduction) {
+    if (keyId.startsWith("rzp_test_") && process.env.ALLOW_RAZORPAY_TEST_MODE === "true") {
+      return null;
+    }
+    return "Online test payment is disabled; using booking request mode.";
+  }
+
+  if (!keyId.startsWith("rzp_live_")) {
+    return "Live payment gateway is not configured yet.";
+  }
+
   return null;
+}
+
+/** True when valid Razorpay credentials are configured for the active environment. */
+export function isRazorpayConfigured(): boolean {
+  return getPaymentConfigError() === null;
 }

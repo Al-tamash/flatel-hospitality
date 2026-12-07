@@ -1,16 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService, type CreateGroupBookingData } from "@/lib/booking-service";
 import { parseCart, encodeCart } from "@/lib/booking/cart";
-import { getPaymentConfigError, getRazorpayClient } from "@/lib/razorpay/client";
+import { getRazorpayClient, isRazorpayConfigured } from "@/lib/razorpay/client";
 
-/** Starts a multi-flat booking: holds every flat, then opens one Razorpay order for the combined advance. */
+/** Starts a multi-flat booking: holds every flat, then opens one Razorpay order (or saves a pending request if Razorpay is not configured). */
 export async function POST(req: NextRequest) {
   try {
-    const configError = getPaymentConfigError();
-    if (configError) {
-      return NextResponse.json({ success: false, error: configError }, { status: 503 });
-    }
-
     const body = (await req.json().catch(() => null)) as (Partial<CreateGroupBookingData> & { cart?: string }) | null;
     if (!body || !body.checkInDate || !body.checkOutDate || !body.guest) {
       return NextResponse.json({ success: false, error: "Missing required booking fields." }, { status: 400 });
@@ -38,6 +33,25 @@ export async function POST(req: NextRequest) {
       memberCode: body.memberCode,
       guest: body.guest,
     });
+
+    if (!isRazorpayConfigured()) {
+      return NextResponse.json({
+        success: true,
+        mode: "request",
+        groupCode,
+        bookingCode: groupCode,
+        bookings: bookings.map((booking) => ({
+          id: booking.id,
+          bookingCode: booking.bookingCode,
+          unitId: booking.unitId,
+          pricing: booking.pricing,
+        })),
+        totals,
+        advancePayable: totals.advancePayable,
+        currency: "INR",
+        redirectUrl: `/booking-confirmation/${groupCode}`,
+      });
+    }
 
     let orderId: string;
     try {

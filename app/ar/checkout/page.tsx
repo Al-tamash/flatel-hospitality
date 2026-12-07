@@ -1,7 +1,6 @@
 import * as React from "react";
 import type { Metadata } from "next";
-import Script from "next/script";
-import { CheckoutView } from "@/components/checkout/checkout-view";
+import { CheckoutEntry } from "@/components/checkout/checkout-entry";
 
 export const instant = false;
 
@@ -14,11 +13,6 @@ export const metadata: Metadata = {
 export default function ArabicCheckoutPage() {
   return (
     <div className="min-h-screen bg-background text-foreground font-arabic" dir="rtl">
-      <Script
-        id="razorpay-checkout"
-        src="https://checkout.razorpay.com/v1/checkout.js"
-        strategy="afterInteractive"
-      />
       <main id="main-content" tabIndex={-1} className="flex-1 w-full">
         <React.Suspense
           fallback={
@@ -28,7 +22,7 @@ export default function ArabicCheckoutPage() {
             </div>
           }
         >
-          <CheckoutView locale="ar" />
+          <CheckoutEntry locale="ar" />
         </React.Suspense>
       </main>
     </div>
