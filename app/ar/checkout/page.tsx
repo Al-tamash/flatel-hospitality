@@ -5,6 +5,7 @@ import { CheckoutEntry } from "@/components/checkout/checkout-entry";
 export const instant = false;
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "إتمام الحجز الآمن | ضيافة فلاتيل حيدر أباد",
   description:
     "أكمل حجز إقامتك الفندقية المفروشة في حيدر أباد. سداد عربون مقدم بنسبة ٢٠٪ فقط مع تأكيد فوري للحجز وسند إقامة رقمي رسمي.",

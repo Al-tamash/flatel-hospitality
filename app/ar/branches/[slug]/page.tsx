@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -33,6 +34,7 @@ export async function generateMetadata({
   const address = overlay?.address || branch.address;
 
   return {
+    alternates: publicPageAlternates(`/branches/${slug}`, "ar"),
     title: `فرع ${name} | ضيافة فلاتيل حيدر أباد`,
     description: `استكشف شقق فندقية مفروشة في فرع ضيافة فلاتيل ${name}. ${address}.`,
   };

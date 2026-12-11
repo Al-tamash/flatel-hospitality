@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
 import { FOUNDER_PHOTO, getAboutContent } from "../../lib/about-content";
 
 console.log("Running About Content Tests...");
@@ -29,7 +30,8 @@ const ar = getAboutContent("ar");
 assert.equal(ar.values.length, 3);
 assert.ok(ar.mission.length > 0 && /[\u0600-\u06FF]/.test(ar.mission));
 
-// 3. No founder photo yet → monogram placeholder
-assert.equal(FOUNDER_PHOTO, null);
+// 3. The configured founder portrait is available to the About and home pages.
+assert.equal(FOUNDER_PHOTO, "/images/founder-portrait.jpg");
+assert.ok(statSync(new URL(`../../public${FOUNDER_PHOTO}`, import.meta.url)).isFile());
 
 console.log("About content tests passed");

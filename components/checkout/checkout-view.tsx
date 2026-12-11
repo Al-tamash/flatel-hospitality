@@ -486,18 +486,6 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
     return { valid: Object.keys(nextErrors).length === 0, nextErrors };
   };
 
-  const markPendingPaymentFailed = async (bookingId: string, reason: string) => {
-    try {
-      await fetch("/api/bookings/verify-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, paymentFailed: true, reason }),
-      });
-    } catch {
-      // The user still sees that the booking is unconfirmed if this cleanup request fails.
-    }
-  };
-
   const handleVerifyPayment = async (
     bookingId: string,
     orderId: string,
@@ -592,7 +580,6 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
 
       const loaded = await loadRazorpayScript();
       if (!loaded || !window.Razorpay) {
-        await markPendingPaymentFailed(data.bookingId, "Payment gateway failed to load; no payment was attempted.");
         throw new Error("The secure payment window could not load. No payment was taken and your stay is not confirmed. Please try again.");
       }
 
@@ -609,7 +596,6 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
         theme: { color: BRAND_HEX.gold },
         modal: {
           ondismiss: () => {
-            void markPendingPaymentFailed(data.bookingId, "Payment was cancelled before completion.");
             setPaymentOpen(false);
             setIsSubmitting(false);
             setServerError("Payment was cancelled. Your stay is not confirmed; your details are still here if you want to try again.");
@@ -627,7 +613,6 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
 
       const checkout = new window.Razorpay(options);
       checkout.on("payment.failed", (failure: RazorpayFailureResponse) => {
-        void markPendingPaymentFailed(data.bookingId, failure.error?.description || "Payment was declined or failed.");
         setPaymentOpen(false);
         setIsSubmitting(false);
         setServerError(failure.error?.description || "Payment failed. No reservation is confirmed. Please try another payment method.");

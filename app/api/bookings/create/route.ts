@@ -1,3 +1,4 @@
+import { grantBookingAccess } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService, CreateBookingData } from "@/lib/booking-service";
 import { getRazorpayClient, isRazorpayConfigured } from "@/lib/razorpay/client";
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     // 3. When Razorpay is not configured yet, keep the booking as a pending request for WhatsApp confirmation.
     if (!isRazorpayConfigured()) {
-      return NextResponse.json({
+      return grantBookingAccess(NextResponse.json({
         success: true,
         mode: "request",
         bookingId: booking.id,
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
         advancePayable: booking.pricing.advancePayable,
         currency: "INR",
         redirectUrl: `/booking-confirmation/${booking.bookingCode}`,
-      });
+      }), booking.bookingCode);
     }
 
     // 4. Create a real order in the configured Razorpay account; never mint test-shaped orders.
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    return grantBookingAccess(NextResponse.json({
       success: true,
       mode: "razorpay",
       bookingId: booking.id,
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
       advancePayable: booking.pricing.advancePayable,
       currency: "INR",
       keyId,
-    });
+    }), booking.bookingCode);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to initiate reservation.";
     return NextResponse.json(

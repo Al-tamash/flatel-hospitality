@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import { SiteHeader } from "@/components/site-header";
 import { HeroSection } from "@/components/hero-section";
 import { FeaturedFlats } from "@/components/featured-flats";
@@ -13,6 +14,7 @@ import { Reveal } from "@/components/motion/reveal";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/", "ar"),
   title: "ضيافة فلاتيل — الشقق الفندقية المفروشة في حيدر أباد",
   description:
     "راحة الشقة مع خدمة وفخامة الفندق. شقق فاخرة مفروشة بالكامل في باركاس سلالة ومغل بورا، حيدر أباد. حجز فوري بتأكيد ٢٠٪ فقط.",

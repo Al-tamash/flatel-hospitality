@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CreditCard, Layers, MessageSquare, ShieldCheck } from "lucide-react";
 import type { RoomDetail } from "@/lib/mock-rooms";
 import { BRAND_NAME } from "@/lib/constants";
+import { getPromoListPricePerNight } from "@/lib/promo-codes";
 import { calculateFlatelPrice, type FareCalculationResult } from "@/lib/pricing";
 import { parseCart, MAX_CART_FLATS } from "@/lib/booking/cart";
 import { cn } from "@/lib/utils";
@@ -116,7 +117,7 @@ export function GroupCheckoutView({
       try {
         const fare = calculateFlatelPrice({
           nights,
-          basePricePerNight: room.basePricePerNight,
+          basePricePerNight: getPromoListPricePerNight(room.basePricePerNight),
           baseAdults: room.baseAdults,
           selectedAdults: item.adults,
           selectedKids: item.kids,
@@ -188,6 +189,8 @@ export function GroupCheckoutView({
           stayPurpose: purpose,
           selectedAddons: addonIds.map((id) => ({ id })),
           memberCode: activeMember?.code,
+          expectedTotal: totals.gross,
+          expectedAdvance: totals.advance,
           guest: { fullName, email, phone, specialRequests },
         }),
       });
@@ -200,11 +203,9 @@ export function GroupCheckoutView({
       }
 
       const groupCode: string = data.groupCode;
-      const releaseHold = (reason: string) => void postVerify({ groupCode, paymentFailed: true, reason }).catch(() => undefined);
 
       const loaded = await loadRazorpayScript();
       if (!loaded || !window.Razorpay) {
-        releaseHold("Payment gateway failed to load; no payment was attempted.");
         throw new Error("The secure payment window could not load. No payment was taken and your stay is not confirmed. Please try again.");
       }
 
@@ -219,7 +220,6 @@ export function GroupCheckoutView({
         theme: { color: BRAND_HEX.gold },
         modal: {
           ondismiss: () => {
-            releaseHold("Payment was cancelled before completion.");
             setIsBusy(false);
             setServerError("Payment was cancelled. Your flats are not held; your details are still here if you want to try again.");
           },
@@ -244,7 +244,6 @@ export function GroupCheckoutView({
 
       const checkout = new window.Razorpay(options);
       checkout.on("payment.failed", (failure: RazorpayFailureResponse) => {
-        releaseHold(failure.error?.description || "Payment was declined or failed.");
         setIsBusy(false);
         setServerError(failure.error?.description || "Payment failed. No reservation is confirmed. Please try another payment method.");
       });

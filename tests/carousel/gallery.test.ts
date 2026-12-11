@@ -11,9 +11,10 @@ assert.equal(buildGalleryItems([{ url: "/a.jpg" }, { url: "/b.jpg" }, { url: "/c
 // 2. Photos without a URL are dropped
 assert.equal(buildGalleryItems([{ url: "" }, { url: "/b.jpg" }], "X").length, 1);
 
-// 3. No photos at all → one neutral fallback image
-assert.deepEqual(buildGalleryItems([], "2 BHK"), [{ url: GALLERY_FALLBACK_IMAGE, alt: "2 BHK" }]);
-assert.deepEqual(buildGalleryItems(undefined, "2 BHK"), [{ url: GALLERY_FALLBACK_IMAGE, alt: "2 BHK" }]);
+// 3. No photos at all → one neutral fallback image under the Room category
+const fallback = [{ url: GALLERY_FALLBACK_IMAGE, alt: "2 BHK", category: "Room" }];
+assert.deepEqual(buildGalleryItems([], "2 BHK"), fallback);
+assert.deepEqual(buildGalleryItems(undefined, "2 BHK"), fallback);
 
 // 4. Flat page: the flat's own photos come first and are never reordered or relabelled
 const padded = padGalleryWithPlaceholders([{ url: "/real-1.jpg" }], "1 BHK Deluxe Suite", { category: "1BHK", branchSlug: "moghal-pura" });

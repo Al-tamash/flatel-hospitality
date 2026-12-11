@@ -49,11 +49,7 @@ export default function MyBookingsPage() {
     const fetchBookings = async () => {
       if (isMounted) setLoadingBookings(true);
       try {
-        const query = new URLSearchParams();
-        if (user.email) query.set("email", user.email);
-        if (user.phone) query.set("phone", user.phone);
-
-        const res = await fetch(`/api/bookings/my-bookings?${query.toString()}`);
+        const res = await fetch("/api/bookings/my-bookings");
         const data = await res.json();
         if (isMounted && data.success && Array.isArray(data.bookings)) {
           setBookingState({ userId: user.id, bookings: data.bookings });

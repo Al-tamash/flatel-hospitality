@@ -1,40 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService } from "@/lib/booking-service";
-import { verifyGuestRequest } from "@/lib/auth-guard";
+import { getVerifiedGuestIdentity, verifyAdminRequest } from "@/lib/auth-guard";
 
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const email = searchParams.get("email") || undefined;
-    const phone = searchParams.get("phone") || undefined;
+    const { searchParams } = req.nextUrl;
+    const requestedEmail = searchParams.get("email") || undefined;
+    const requestedPhone = searchParams.get("phone") || undefined;
+    const isAdminLookup = Boolean(requestedEmail || requestedPhone) && (await verifyAdminRequest(req)).authorized;
+    const identity = isAdminLookup
+      ? { email: requestedEmail, phone: requestedPhone }
+      : await getVerifiedGuestIdentity();
 
-    if (!email && !phone) {
-      return NextResponse.json(
-        { success: false, error: "Please provide either an email or phone number." },
-        { status: 400 }
-      );
+    if (!identity.email && !identity.phone) {
+      return NextResponse.json({ success: false, error: "Sign in with a verified contact to view reservations." }, { status: 401 });
     }
 
-    const authCheck = await verifyGuestRequest(req, email, phone);
-    if (!authCheck.authorized) {
-      return NextResponse.json(
-        { success: false, error: authCheck.error || "Unauthorized access." },
-        { status: authCheck.status || 401 }
-      );
-    }
-
-    const bookings = await BookingService.getBookingsByGuest({ email, phone });
-
-    return NextResponse.json({
-      success: true,
-      bookings,
-      count: bookings.length,
+    const bookings = await BookingService.getBookingsByGuest(identity);
+    return NextResponse.json({ success: true, bookings, count: bookings.length }, {
+      headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to retrieve guest reservations.";
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ success: false, error: "Failed to retrieve guest reservations." }, { status: 500 });
   }
 }

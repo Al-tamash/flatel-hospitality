@@ -121,63 +121,35 @@ export async function verifyAdminRequest(req: NextRequest): Promise<AdminAuthRes
   };
 }
 
-export interface GuestAuthResult {
-  authorized: boolean;
-  userEmail?: string;
-  userPhone?: string;
-  error?: string;
-  status?: number;
+export interface GuestIdentity {
+  email?: string;
+  phone?: string;
 }
 
-/**
- * Verifies that a request to guest reservation endpoints is authorized.
- * Either the caller is an admin or the caller owns the email/phone requested.
- */
-export async function verifyGuestRequest(
-  req: NextRequest,
-  requestedEmail?: string,
-  requestedPhone?: string
-): Promise<GuestAuthResult> {
-  // If caller is admin, grant access to view requested guest bookings
-  const adminCheck = await verifyAdminRequest(req);
-  if (adminCheck.authorized) {
-    return { authorized: true };
-  }
+export function normalizeGuestPhone(phone?: string): string {
+  const digits = phone?.replace(/[^0-9]/g, "") || "";
+  return digits.length === 10 ? `91${digits}` : digits;
+}
 
-  // Otherwise, verify Supabase guest session
+export function matchesGuestIdentity(identity: GuestIdentity, contact: GuestIdentity): boolean {
+  const email = identity.email?.trim().toLowerCase();
+  const phone = normalizeGuestPhone(identity.phone);
+  return Boolean(
+    (email && email === contact.email?.trim().toLowerCase()) ||
+    (phone && phone === normalizeGuestPhone(contact.phone))
+  );
+}
+
+export async function getVerifiedGuestIdentity(): Promise<GuestIdentity> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-
-    if (!error && user) {
-      const userEmail = user.email?.toLowerCase();
-      const userPhone = user.user_metadata?.phone?.replace(/[^0-9]/g, "").slice(-10);
-
-      const targetEmail = requestedEmail?.toLowerCase().trim();
-      const targetPhone = requestedPhone?.replace(/[^0-9]/g, "").slice(-10);
-
-      // Must match at least one verified credential
-      if (
-        (targetEmail && userEmail && targetEmail === userEmail) ||
-        (targetPhone && userPhone && targetPhone === userPhone)
-      ) {
-        return {
-          authorized: true,
-          userEmail: user.email,
-          userPhone: user.user_metadata?.phone,
-        };
-      }
-    }
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) return {};
+    return {
+      email: user.email_confirmed_at ? user.email : undefined,
+      phone: user.phone_confirmed_at ? user.phone : undefined,
+    };
   } catch {
-    // Ignore error
+    return {};
   }
-
-  return {
-    authorized: false,
-    error: "Unauthorized: You must be logged into the account associated with these reservations.",
-    status: 401,
-  };
 }

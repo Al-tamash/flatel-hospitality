@@ -1,4 +1,7 @@
+import { validateBookingDates } from "@/lib/booking/dates";
+import { matchesGuestIdentity, normalizeGuestPhone } from "@/lib/auth-guard";
 import crypto from "crypto";
+import { requireCapturedRazorpayPayment, verifyRazorpayCheckoutSignature } from "@/lib/razorpay/client";
 import {
   BookingRecord,
   StayPurposeType,
@@ -160,15 +163,12 @@ export class BookingService {
       };
     }
 
-    const checkIn = new Date(checkInDate);
-    const checkOut = new Date(checkOutDate);
-
-    if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) {
-      return { available: false, reason: "Invalid dates provided." };
-    }
-
-    if (checkOut <= checkIn) {
-      return { available: false, reason: "Check-out date must be after check-in date." };
+    let checkIn: Date;
+    let checkOut: Date;
+    try {
+      ({ checkIn, checkOut } = validateBookingDates(checkInDate, checkOutDate));
+    } catch (error) {
+      return { available: false, reason: (error as Error).message };
     }
 
     // 1. Check Calendar Blackouts from Supabase blocked_dates
@@ -181,20 +181,22 @@ export class BookingService {
     }
 
     // 2. Check Overlapping Bookings from Supabase
+    const holdCutoff = Date.now() - 24 * 60 * 60 * 1000;
     let existingOverlapsCount = 0;
     if (!isTestIsolatedStore) {
         const supabase = createAdminClient();
         const { data: dbBookings, error } = await supabase
           .from("bookings")
-          .select("id, check_in_date, check_out_date, booking_status, payment_status")
+          .select("id, check_in_date, check_out_date, booking_status, payment_status, created_at")
           .eq("unit_id", room.slug)
           .neq("booking_status", "cancelled")
-          .neq("payment_status", "failed");
+          .not("payment_status", "in", "(failed,cancelled,refunded)");
         if (error) throw new Error(`Could not verify reservation availability: ${error.message}`);
 
         if (dbBookings && dbBookings.length > 0) {
           for (const b of dbBookings) {
             if (excludeBookingId && b.id === excludeBookingId) continue;
+            if (b.booking_status === "pending" && b.payment_status === "pending" && Date.parse(b.created_at) <= holdCutoff) continue;
             const bIn = new Date(b.check_in_date);
             const bOut = new Date(b.check_out_date);
             if (checkIn < bOut && checkOut > bIn) {
@@ -235,27 +237,19 @@ export class BookingService {
   }> {
     const room = await InventoryService.getAuthoritativeUnitBySlug(data.unitId);
 
-    // 1. Strict date parsing & validation
-    const checkIn = new Date(data.checkInDate);
-    const checkOut = new Date(data.checkOutDate);
-    if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime())) {
-      throw new Error("Invalid check-in or check-out date format.");
-    }
-
-    const oneDayMs = 24 * 60 * 60 * 1000;
-    const diffDays = Math.round((checkOut.getTime() - checkIn.getTime()) / oneDayMs);
-    if (diffDays < 1) {
-      throw new Error("Stay duration must be at least 1 night.");
-    }
+    const { nights: diffDays } = validateBookingDates(data.checkInDate, data.checkOutDate);
 
     // 2. Strict guest occupancy validation
-    if (data.adultsCount < 1) {
+    if (!Number.isSafeInteger(data.adultsCount) || data.adultsCount < 1) {
       throw new Error("At least 1 adult guest is required.");
     }
     if (data.adultsCount > room.maxAdults) {
       throw new Error(
         `Selected adults (${data.adultsCount}) exceeds property limit of ${room.maxAdults} adults.`
       );
+    }
+    if (!Number.isSafeInteger(data.kidsCount) || data.kidsCount < 0) {
+      throw new Error("Children count must be a non-negative whole number.");
     }
     if (
       typeof room.maxChildren === "number" &&
@@ -441,11 +435,10 @@ export class BookingService {
   static async getBooking(identifier: string): Promise<BookingRecord | null> {
     const normalized = identifier.trim().toUpperCase();
 
-    // Check memory first
-    for (const booking of globalBookingsMap.values()) {
-      if (booking.bookingCode.toUpperCase() === normalized || booking.id === identifier) {
-        return booking;
-      }
+    if (isTestIsolatedStore) {
+      return Array.from(globalBookingsMap.values()).find((booking) =>
+        booking.bookingCode.toUpperCase() === normalized || booking.id === identifier
+      ) ?? null;
     }
 
     // Query Supabase
@@ -479,86 +472,43 @@ export class BookingService {
       throw new Error(`Booking ${data.bookingId} not found.`);
     }
 
-    if (booking.paymentStatus === "advance_paid" && booking.bookingStatus === "confirmed") {
-      return booking;
+    if (booking.groupCode) throw new Error("Use the combined reservation to confirm this payment.");
+    if (!data.orderId) throw new Error("Payment reference is incomplete.");
+    const [confirmed] = await this.settleCapturedPayment([booking], data.orderId, data.paymentId, data.signature, trustedWebhook);
+    return confirmed;
+  }
+
+  private static async settleCapturedPayment(
+    bookings: BookingRecord[],
+    orderId: string,
+    paymentId: string,
+    signature: string | undefined,
+    trustedWebhook: boolean
+  ): Promise<BookingRecord[]> {
+    if (!orderId || !paymentId) throw new Error("Payment reference is incomplete.");
+    if (!trustedWebhook && !verifyRazorpayCheckoutSignature(orderId, paymentId, signature)) {
+      throw new Error("Invalid payment signature verification failed.");
     }
 
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!data.orderId || !data.paymentId) {
-      throw new Error("Payment reference is incomplete.");
+    const expectedAmount = bookings.reduce((total, booking) => total + Math.round(booking.pricing.advancePayable * 100), 0);
+    await requireCapturedRazorpayPayment(orderId, paymentId, expectedAmount);
+    const { data, error } = await createAdminClient().rpc("settle_captured_booking_payment", {
+      p_booking_ids: bookings.map((booking) => booking.id),
+      p_order_id: orderId,
+      p_payment_id: paymentId,
+      p_amount_paise: expectedAmount,
+      p_signature: signature ?? null,
+    });
+    if (error || !data?.bookings?.length) {
+      console.error("Booking settlement could not be saved", { errorCode: error?.code });
+      throw new Error("Payment was verified, but the reservation could not be saved. Contact support before retrying.");
     }
 
-    let paymentTransactionId: string | undefined;
-    if (!isTestIsolatedStore) {
-      const supabase = createAdminClient();
-      const { data: transaction, error } = await supabase
-        .from("payment_transactions")
-        .select("id, amount_paise, status")
-        .eq("booking_id", booking.id)
-        .eq("order_id", data.orderId)
-        .maybeSingle();
-      if (error || !transaction) throw new Error("Payment order does not match this reservation.");
-      if (Number(transaction.amount_paise) !== Math.round(booking.pricing.advancePayable * 100)) {
-        throw new Error("Payment order amount does not match the required deposit.");
-      }
-      if (transaction.status !== "created" && transaction.status !== "authorized") {
-        throw new Error("Payment order is no longer valid.");
-      }
-      paymentTransactionId = String(transaction.id);
-    }
-
-    if (!trustedWebhook) {
-      if (!keySecret || !data.orderId || !data.signature || !data.paymentId) {
-        throw new Error("Payment could not be verified. Please contact support before retrying.");
-      }
-      const generatedSignature = crypto
-        .createHmac("sha256", keySecret)
-        .update(`${data.orderId}|${data.paymentId}`)
-        .digest("hex");
-
-      const expected = Buffer.from(generatedSignature, "hex");
-      const received = /^[a-f0-9]{64}$/i.test(data.signature)
-        ? Buffer.from(data.signature, "hex")
-        : Buffer.alloc(0);
-      if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
-        throw new Error("Invalid payment signature verification failed.");
-      }
-    }
-
-    const confirmedPayment = {
-      paymentStatus: "advance_paid" as const,
-      bookingStatus: "confirmed" as const,
-      gatewayPaymentId: data.paymentId,
-    };
-
-    if (!isTestIsolatedStore) {
-      try {
-      const supabase = createAdminClient();
-      const { error } = await supabase
-        .from("bookings")
-        .update({
-          payment_status: confirmedPayment.paymentStatus,
-          booking_status: confirmedPayment.bookingStatus,
-          gateway_payment_id: confirmedPayment.gatewayPaymentId,
-        })
-        .eq("id", booking.id);
-      if (error) throw error;
-      const { error: transactionError } = await supabase
-        .from("payment_transactions")
-        .update({ payment_id: data.paymentId, status: "captured", signature: data.signature || null })
-        .eq("id", paymentTransactionId);
-      if (transactionError) throw transactionError;
-      } catch {
-        throw new Error("Payment was verified, but the reservation could not be saved. Contact support before retrying.");
-      }
-    }
-
-    Object.assign(booking, confirmedPayment, { notificationStatus: "pending" as const });
-    globalBookingsMap.set(booking.id, booking);
-
-    if (!booking.groupCode) await notifyBookingConfirmed([booking]);
-
-    return booking;
+    const settled = (data.bookings as Record<string, unknown>[]).map(mapDbRowToBookingRecord);
+    const byId = new Map(settled.map((booking) => [booking.id, booking]));
+    const ordered = bookings.map((booking) => byId.get(booking.id)!);
+    if (data.changed) await notifyBookingConfirmed(ordered);
+    return ordered;
   }
 
   /**
@@ -570,30 +520,23 @@ export class BookingService {
       throw new Error(`Booking ${bookingId} not found.`);
     }
 
-    if (booking.paymentStatus === "advance_paid") {
-      throw new Error("A paid reservation cannot be marked as failed.");
+    if (booking.paymentStatus === "failed") return booking;
+    if (booking.bookingStatus !== "pending" || booking.paymentStatus !== "pending") {
+      throw new Error("Only an unpaid reservation can be marked as failed.");
     }
 
-    booking.paymentStatus = "failed";
-    booking.bookingStatus = "cancelled";
-    booking.notificationMessage = reason || "Payment transaction failed.";
-
-    globalBookingsMap.set(booking.id, booking);
-
-    try {
-      const supabase = createAdminClient();
-      await supabase
-        .from("bookings")
-        .update({
-          payment_status: booking.paymentStatus,
-          booking_status: booking.bookingStatus,
-        })
-        .eq("id", booking.id);
-    } catch {
-      // ignore
+    if (!isTestIsolatedStore) {
+      const { data, error } = await createAdminClient().from("bookings")
+        .update({ payment_status: "failed", booking_status: "cancelled" })
+        .eq("id", booking.id).eq("booking_status", "pending").eq("payment_status", "pending")
+        .select("*").maybeSingle();
+      if (error || !data) throw new Error("The unpaid reservation could not be released.");
+      return mapDbRowToBookingRecord(data);
     }
 
-    return booking;
+    const failed = { ...booking, paymentStatus: "failed" as const, bookingStatus: "cancelled" as const, notificationMessage: reason };
+    globalBookingsMap.set(booking.id, failed);
+    return failed;
   }
 
 
@@ -699,37 +642,14 @@ export class BookingService {
     const bookings = await this.getBookingsByGroup(data.groupCode);
     if (bookings.length === 0) throw new Error("Combined booking not found.");
 
-    const pending = bookings.filter((b) => !(b.paymentStatus === "advance_paid" && b.bookingStatus === "confirmed"));
-    if (pending.length === 0) return bookings;
-    if (pending.some((b) => b.bookingStatus === "cancelled" || b.paymentStatus === "failed")) {
-      throw new Error("This combined booking was cancelled before payment. Contact support before retrying.");
-    }
-
-    if (!trustedWebhook) {
-      const keySecret = process.env.RAZORPAY_KEY_SECRET;
-      if (!keySecret || !data.orderId || !data.paymentId || !data.signature) {
-        throw new Error("Payment could not be verified. Please contact support before retrying.");
-      }
-      const expected = crypto.createHmac("sha256", keySecret).update(`${data.orderId}|${data.paymentId}`).digest();
-      const received = /^[a-f0-9]{64}$/i.test(data.signature) ? Buffer.from(data.signature, "hex") : Buffer.alloc(0);
-      if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
-        throw new Error("Invalid payment signature verification failed.");
-      }
-    }
-
-    for (const booking of pending) {
-      await this.confirmPayment({ bookingId: booking.id, orderId: data.orderId, paymentId: data.paymentId }, true);
-    }
-    const confirmed = await this.getBookingsByGroup(data.groupCode);
-    await notifyBookingConfirmed(confirmed);
-    return confirmed;
+    return this.settleCapturedPayment(bookings, data.orderId, data.paymentId, data.signature, trustedWebhook);
   }
 
   /** Releases every unpaid flat of a group (payment cancelled or failed). */
   static async markGroupFailed(groupCode: string, reason?: string): Promise<void> {
     const bookings = await this.getBookingsByGroup(groupCode);
     for (const booking of bookings) {
-      if (booking.paymentStatus === "advance_paid") continue;
+      if (booking.paymentStatus !== "pending") continue;
       await this.markPaymentFailed(booking.id, reason).catch(() => undefined);
     }
   }
@@ -907,17 +827,16 @@ export class BookingService {
    * Filter bookings for a specific guest by phone or email
    */
   static async getBookingsByGuest(filter: { email?: string; phone?: string }): Promise<BookingRecord[]> {
-    const all = await this.listBookings();
-    const cleanPhone = filter.phone ? filter.phone.replace(/[^0-9]/g, "").slice(-10) : "";
-    const cleanEmail = filter.email?.toLowerCase().trim() || "";
+    if (isTestIsolatedStore) {
+      return Array.from(globalBookingsMap.values()).filter((booking) => matchesGuestIdentity(filter, booking.guest));
+    }
 
-    return all.filter((b) => {
-      const bEmail = b.guest.email.toLowerCase().trim();
-      const bPhone = b.guest.phone.replace(/[^0-9]/g, "").slice(-10);
-      if (cleanEmail && bEmail && cleanEmail === bEmail) return true;
-      if (cleanPhone && bPhone && cleanPhone === bPhone) return true;
-      return false;
+    const { data, error } = await createAdminClient().rpc("list_bookings_by_verified_contact", {
+      p_email: filter.email?.trim().toLowerCase() || null,
+      p_phone: normalizeGuestPhone(filter.phone) || null,
     });
+    if (error) throw new Error("Could not load reservations for this account.");
+    return (data as Record<string, unknown>[]).map(mapDbRowToBookingRecord);
   }
 
   /**

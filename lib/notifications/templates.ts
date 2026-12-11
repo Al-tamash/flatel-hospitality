@@ -99,9 +99,10 @@ export function bookingConfirmationEmail(input: {
 <p style="font-size:22px;letter-spacing:.1em;font-family:monospace;color:${GOLD};margin:0 0 12px"><strong>${escapeHtml(reference)}</strong></p>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #3a2c1d;border-bottom:1px solid #3a2c1d">${rows}</table>
 <p style="color:#D4C4B3;line-height:1.7;font-size:14px">Total stay ${inr(total)}<br>Advance paid ${inr(advance)}<br>Balance due on arrival ${inr(balance)}</p>
+<p>Open this link in the browser you booked with or sign in with your booking email.</p>
 ${button(`${input.siteUrl}/booking-confirmation/${reference}`, "View booking & download voucher")}
 <p style="font-size:13px;color:#B8A692">Please carry a valid photo ID at check-in.</p>`
   );
-  const text = `Booking confirmed, ${first.guest.fullName}.\nReference: ${reference}\n${first.checkInDate} to ${first.checkOutDate}\nTotal ${inr(total)}, advance paid ${inr(advance)}, balance on arrival ${inr(balance)}.\nVoucher: ${input.siteUrl}/booking-confirmation/${reference}`;
+  const text = `Booking confirmed, ${first.guest.fullName}.\nReference: ${reference}\n${first.checkInDate} to ${first.checkOutDate}\nTotal ${inr(total)}, advance paid ${inr(advance)}, balance on arrival ${inr(balance)}.\nVoucher: ${input.siteUrl}/booking-confirmation/${reference}\nOpen the link in the browser you booked with or sign in with your booking email.`;
   return { to: first.guest.email, subject: `Booking confirmed — ${reference}`, html, text };
 }

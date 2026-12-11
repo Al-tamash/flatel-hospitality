@@ -1,9 +1,11 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MembershipPageView } from "@/components/membership/membership-page-view";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/membership", "ar"),
   title: "عضوية فلاتيل أو سيغنتشر — الذهبية والبلاتينية | ضيافة فلاتيل",
   description:
     "البطاقة الذهبية ₹4,999 والبلاتينية ₹7,777: خصم ١٠٪ أو ١٥٪ على كل حجز في فلاتيل، واستقبال مجاني من المطار، وتسجيل دخول ذو أولوية، وحقيبة ترحيب، ودعم ذو أولوية.",

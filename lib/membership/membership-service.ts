@@ -1,3 +1,4 @@
+import { requireCapturedRazorpayPayment, verifyRazorpayCheckoutSignature } from "@/lib/razorpay/client";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -23,6 +24,7 @@ export interface MembershipRecord {
   status: "pending" | "active" | "expired" | "cancelled" | "failed";
   amountPaise: number;
   razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
   validFrom: string | null;
   validUntil: string | null;
 }
@@ -54,6 +56,7 @@ function mapRow(row: Record<string, unknown>): MembershipRecord {
     status: row.status as MembershipRecord["status"],
     amountPaise: Number(row.amount_paise ?? 0),
     razorpayOrderId: row.razorpay_order_id ? String(row.razorpay_order_id) : null,
+    razorpayPaymentId: row.razorpay_payment_id ? String(row.razorpay_payment_id) : null,
     validFrom: row.valid_from ? String(row.valid_from) : null,
     validUntil: row.valid_until ? String(row.valid_until) : null,
   };
@@ -162,7 +165,6 @@ export class MembershipService {
   ): Promise<MembershipRecord> {
     const membership = await this.getById(input.membershipId);
     if (!membership) throw new Error("Membership not found.");
-    if (membership.status === "active" && membership.memberCode) return membership;
     if (membership.status === "cancelled") throw new Error("This membership was cancelled.");
 
     if (!membership.razorpayOrderId || membership.razorpayOrderId !== input.orderId) {
@@ -172,17 +174,14 @@ export class MembershipService {
       throw new Error("Payment amount does not match the membership fee.");
     }
 
-    if (!trustedWebhook) {
-      const keySecret = process.env.RAZORPAY_KEY_SECRET;
-      if (!keySecret || !input.signature) {
-        throw new Error("Payment could not be verified. Please contact support before retrying.");
-      }
-      const expected = crypto.createHmac("sha256", keySecret).update(`${input.orderId}|${input.paymentId}`).digest();
-      const received = /^[a-f0-9]{64}$/i.test(input.signature) ? Buffer.from(input.signature, "hex") : Buffer.alloc(0);
-      if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
-        throw new Error("Invalid payment signature verification failed.");
-      }
+    if (!trustedWebhook && !verifyRazorpayCheckoutSignature(input.orderId, input.paymentId, input.signature)) {
+      throw new Error("Invalid payment signature verification failed.");
     }
+    if (membership.status === "active" && membership.memberCode) {
+      if (membership.razorpayPaymentId !== input.paymentId) throw new Error("Membership already has a different payment.");
+      return membership;
+    }
+    await requireCapturedRazorpayPayment(input.orderId, input.paymentId, membership.amountPaise);
 
     const supabase = createAdminClient();
     const now = new Date();
@@ -214,7 +213,7 @@ export class MembershipService {
 
       // No row updated: another request activated it first.
       const current = await this.getById(membership.id);
-      if (current?.status === "active") return current;
+      if (current?.status === "active" && current.razorpayPaymentId === input.paymentId) return current;
       throw new Error("Membership could not be activated.");
     }
     throw new Error("Membership could not be activated. Contact support before retrying.");

@@ -1,3 +1,4 @@
+import { grantBookingAccess } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService, type CreateGroupBookingData } from "@/lib/booking-service";
 import { parseCart, encodeCart } from "@/lib/booking/cart";
@@ -6,7 +7,7 @@ import { getRazorpayClient, isRazorpayConfigured } from "@/lib/razorpay/client";
 /** Starts a multi-flat booking: holds every flat, then opens one Razorpay order (or saves a pending request if Razorpay is not configured). */
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => null)) as (Partial<CreateGroupBookingData> & { cart?: string }) | null;
+    const body = (await req.json().catch(() => null)) as (Partial<CreateGroupBookingData> & { cart?: string; expectedTotal?: number; expectedAdvance?: number }) | null;
     if (!body || !body.checkInDate || !body.checkOutDate || !body.guest) {
       return NextResponse.json({ success: false, error: "Missing required booking fields." }, { status: 400 });
     }
@@ -34,8 +35,14 @@ export async function POST(req: NextRequest) {
       guest: body.guest,
     });
 
+    if ((body.expectedTotal !== undefined && body.expectedTotal !== totals.grossTotal) ||
+        (body.expectedAdvance !== undefined && body.expectedAdvance !== totals.advancePayable)) {
+      await BookingService.markGroupFailed(groupCode, "The quote changed before payment.");
+      return NextResponse.json({ success: false, error: "The booking price changed. Refresh the checkout before submitting again." }, { status: 409 });
+    }
+
     if (!isRazorpayConfigured()) {
-      return NextResponse.json({
+      return grantBookingAccess(NextResponse.json({
         success: true,
         mode: "request",
         groupCode,
@@ -50,7 +57,7 @@ export async function POST(req: NextRequest) {
         advancePayable: totals.advancePayable,
         currency: "INR",
         redirectUrl: `/booking-confirmation/${groupCode}`,
-      });
+      }), groupCode);
     }
 
     let orderId: string;
@@ -75,7 +82,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    return grantBookingAccess(NextResponse.json({
       success: true,
       groupCode,
       bookingCode: groupCode,
@@ -90,7 +97,7 @@ export async function POST(req: NextRequest) {
       advancePayable: totals.advancePayable,
       currency: "INR",
       keyId: process.env.RAZORPAY_KEY_ID,
-    });
+    }), groupCode);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to initiate reservation.";
     return NextResponse.json({ success: false, error: message }, { status: 400 });

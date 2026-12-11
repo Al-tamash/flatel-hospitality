@@ -10,15 +10,10 @@ interface ArabicBookingConfirmationPageProps {
 
 export const instant = false;
 
-export async function generateMetadata({
-  params,
-}: ArabicBookingConfirmationPageProps): Promise<Metadata> {
-  const { id } = await params;
-  return {
-    title: `تأكيد الحجز ${id} | ضيافة فلاتيل حيدر أباد`,
-    description: `قسيمة وسند تأكيد الحجز الفندقي الرقمي لمرجع الحجز ${id} في ضيافة فلاتيل حيدر أباد.`,
-  };
-}
+export const metadata: Metadata = {
+  title: "تأكيد الحجز | ضيافة فلاتيل",
+  robots: { index: false, follow: false },
+};
 
 async function ConfirmationLoader({
   paramsPromise,

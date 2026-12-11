@@ -12,7 +12,6 @@ export async function POST(req: NextRequest) {
     }
 
     if (paymentFailed === true) {
-      await MembershipService.markFailed(membershipId);
       return NextResponse.json({ success: false, error: "Payment was not completed. No membership was issued." }, { status: 400 });
     }
 

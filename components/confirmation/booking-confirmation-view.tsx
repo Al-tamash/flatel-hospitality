@@ -135,19 +135,19 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-fg-muted max-w-md mx-auto">
           {locale === "ar"
-            ? `تعذر العثور على حجز يطابق الرمز "${bookingId}". يرجى التأكد من رقم المرجع أو الاتصال بخدمة العملاء.`
-            : `We could not locate a booking matching code “${bookingId}”. Please verify your booking reference or contact our front desk hotline.`}
+            ? `تعذر العثور على حجز يطابق الرمز "${bookingId}". افتح الرابط في المتصفح الذي استخدمته للحجز أو سجّل الدخول بالبريد الإلكتروني المستخدم في الحجز.`
+            : `We could not locate a booking matching code “${bookingId}”. Open this link in the browser you booked with, or sign in using the email on your booking.`}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href={locale === "ar" ? "/ar" : "/"}
+            href={locale === "ar" ? "/ar/my-bookings" : "/my-bookings"}
             className={cn(
               buttonVariants({ variant: "outline" }),
               "border-line bg-surface hover:bg-raised text-fg text-xs h-10 px-4 rounded-xl"
             )}
           >
             <Home className="w-4 h-4 mr-2 text-gold" />
-            <span>{locale === "ar" ? "العودة للرئيسية" : "Return to Homepage"}</span>
+            <span>{locale === "ar" ? "حجوزاتي" : "My Bookings"}</span>
           </Link>
           <a
             href={`tel:${CONTACT_PHONE.replace(/[^0-9+]/g, "")}`}

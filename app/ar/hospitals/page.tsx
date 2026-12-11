@@ -1,9 +1,11 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { HospitalDirectoryView } from "@/components/hospital-directory-view";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/hospitals", "ar"),
   title: "دليل المستشفيات والإقامات الطبية | ضيافة فلاتيل حيدر أباد",
   description:
     "استكشف كبرى المستشفيات المرموقة في حيدر أباد بالقرب من شقق فلاتيل الفندقية المفروشة. مسافات القيادة، وخدمات الدعم المخصصة للمرضى والمرافقين.",

@@ -10,15 +10,10 @@ interface BookingConfirmationPageProps {
 
 export const instant = false;
 
-export async function generateMetadata({
-  params,
-}: BookingConfirmationPageProps): Promise<Metadata> {
-  const { id } = await params;
-  return {
-    title: `Booking Confirmation ${id} | Flatel Hospitality`,
-    description: `Confirmed digital voucher for booking reference ${id} at Flatel Hospitality Hyderabad.`,
-  };
-}
+export const metadata: Metadata = {
+  title: "Booking Confirmation | Flatel Hospitality",
+  robots: { index: false, follow: false },
+};
 
 async function ConfirmationLoader({
   paramsPromise,

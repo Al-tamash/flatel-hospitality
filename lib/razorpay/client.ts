@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import Razorpay from "razorpay";
 
 /**
@@ -55,4 +56,19 @@ export function getPaymentConfigError(): string | null {
 /** True when valid Razorpay credentials are configured for the active environment. */
 export function isRazorpayConfigured(): boolean {
   return getPaymentConfigError() === null;
+}
+
+export function verifyRazorpayCheckoutSignature(orderId: string, paymentId: string, signature?: string): boolean {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret || !signature || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest();
+  return timingSafeEqual(expected, Buffer.from(signature, "hex"));
+}
+
+export async function requireCapturedRazorpayPayment(orderId: string, paymentId: string, amountPaise: number): Promise<void> {
+  const payment = await getRazorpayClient().payments.fetch(paymentId);
+  if (payment.id !== paymentId || payment.order_id !== orderId || payment.status !== "captured" ||
+      payment.currency !== "INR" || Number(payment.amount) !== amountPaise) {
+    throw new Error("The gateway has not confirmed capture of the expected payment.");
+  }
 }

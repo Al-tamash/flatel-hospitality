@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
@@ -5,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PropertiesCatalogView } from "@/components/properties-catalog-view";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/properties", "en"),
   title: "All Serviced Residences | Flatel Hospitality Hyderabad",
   description:
     "Explore our complete collection of 1 BHK, 2 BHK, 3 BHK, and 4 BHK serviced apartments in Barkas Salala and Moghal Pura, Hyderabad with transparent 20% advance booking.",

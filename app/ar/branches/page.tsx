@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -7,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/branches", "ar"),
   title: "فروعنا الفندقية | ضيافة فلاتيل حيدر أباد",
   description:
     "استكشف فروع ضيافة فلاتيل للشقق الفندقية المفروشة في باركاس سلالة ومغل بورا في حيدر أباد. شقق فاخرة من ١ إلى ٤ غرف وصالة مع مطابخ متكاملة.",

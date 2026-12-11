@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -35,6 +36,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: publicPageAlternates(`/properties/${slug}`, "en"),
     title: `${room.title} | Flatel Hospitality`,
     description: room.shortDescription,
   };

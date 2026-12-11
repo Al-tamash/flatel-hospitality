@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
@@ -5,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PropertiesCatalogView } from "@/components/properties-catalog-view";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/properties", "ar"),
   title: "كافة الشقق والإقامات الفندقية | ضيافة فلاتيل حيدر أباد",
   description:
     "استكشف تشكيلتنا الكاملة من الشقق الفندقية المفروشة (غرفة، غرفتان، ٣ غرف، و٤ غرف وصالة) في باركاس ومغل بورا بحيدر أباد مع تأكيد حجز مباشر بعربون ٢٠٪ فقط.",

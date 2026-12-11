@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -37,6 +38,7 @@ export async function generateMetadata({
   const localized = getLocalizedRoom(room, "ar");
 
   return {
+    alternates: publicPageAlternates(`/properties/${slug}`, "ar"),
     title: `${localized.title} | ضيافة فلاتيل حيدر أباد`,
     description: localized.shortDescription,
   };

@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { MissionVision } from "@/components/about/mission-vision";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/about", "en"),
   title: "About Us | Flatel Hospitality Hyderabad",
   description:
     "Learn about Flatel Hospitality, our founding story, our 2 prime branches in Barkas Salala and Moghal Pura, and our 5-pillar commitment to residential comfort in Hyderabad.",

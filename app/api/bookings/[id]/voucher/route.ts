@@ -1,3 +1,4 @@
+import { canAccessBooking } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -580,7 +581,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const booking = await BookingService.getBooking(id);
 
-    if (!booking) {
+    if (!booking || !(await canAccessBooking(req, booking))) {
       return NextResponse.json(
         { success: false, error: "Booking not found." },
         { status: 404 }
@@ -630,7 +631,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": "no-cache",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error: unknown) {

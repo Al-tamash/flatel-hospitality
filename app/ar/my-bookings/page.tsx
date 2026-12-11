@@ -47,7 +47,7 @@ export default function ArabicMyBookingsPage() {
     const fetchBookings = async () => {
       if (isMounted) setLoadingBookings(true);
       try {
-        const res = await fetch(`/api/bookings/user?userId=${user.id}`);
+        const res = await fetch("/api/bookings/my-bookings");
         if (!res.ok) throw new Error("Could not load your reservations");
         const data = await res.json();
         if (isMounted && data.success && Array.isArray(data.bookings)) {

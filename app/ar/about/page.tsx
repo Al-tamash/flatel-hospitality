@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { MissionVision } from "@/components/about/mission-vision";
 import { WHATSAPP_CONFIG } from "@/lib/constants";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/about", "ar"),
   title: "عن ضيافة فلاتيل | شقق فندقية مفروشة في حيدر أباد",
   description:
     "تعرف على ضيافة فلاتيل، قصة تأسيسنا، فرعينا الرئيسيين في باركاس سلالة ومغل بورا، والتزامنا الراسخ بتقديم أقصى درجات الراحة المنزلية مع الخدمة الفندقية الفاخرة.",

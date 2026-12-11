@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CheckoutEntry } from "@/components/checkout/checkout-entry";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Secure Checkout | Flatel Hospitality",
   description:
     "Complete your reservation for Flatel Hospitality furnished flats in Hyderabad. 20% advance booking deposit with instant confirmation.",

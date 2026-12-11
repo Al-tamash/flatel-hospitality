@@ -1,3 +1,4 @@
+import { canAccessBooking } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService } from "@/lib/booking-service";
 import { isRazorpayConfigured } from "@/lib/razorpay/client";
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const booking = await BookingService.getBooking(id);
 
-    if (!booking) {
+    if (!booking || !(await canAccessBooking(req, booking))) {
       return NextResponse.json(
         { success: false, error: "Booking not found." },
         { status: 404 }
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       success: true,
       booking,
       group: group.length > 1 ? group : undefined,
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to retrieve booking.";
     return NextResponse.json(

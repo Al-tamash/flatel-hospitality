@@ -27,6 +27,10 @@ export async function POST(req: NextRequest) {
 
     const payload = JSON.parse(rawBody);
     const event = payload.event;
+    // A declined attempt may be followed by a captured retry on the same order.
+    if (event !== "payment.captured" && event !== "order.paid") {
+      return NextResponse.json({ received: true, event });
+    }
     const paymentEntity = payload.payload?.payment?.entity;
     const orderEntity = payload.payload?.order?.entity;
 
@@ -36,77 +40,20 @@ export async function POST(req: NextRequest) {
     const orderId = paymentEntity?.order_id || orderEntity?.id;
 
     const groupCode = paymentEntity?.notes?.groupCode || orderEntity?.notes?.groupCode;
-    if (groupCode && !bookingId) {
-      if (event === "payment.captured" || event === "order.paid") {
-        if (!paymentId || !orderId) {
-          return NextResponse.json({ success: false, error: "Captured payment reference is missing." }, { status: 400 });
-        }
-        const group = await BookingService.confirmGroupPayment({ groupCode, orderId, paymentId }, true);
-        return NextResponse.json({ received: true, event, flats: group.length });
-      }
-      if (event === "payment.failed") {
-        await BookingService.markGroupFailed(groupCode, paymentEntity?.error_description || "Payment failed via gateway.");
-        return NextResponse.json({ received: true, event });
-      }
-      return NextResponse.json({ received: true, event });
-    }
-
     const membershipId = paymentEntity?.notes?.membershipId || orderEntity?.notes?.membershipId;
-    if (membershipId && !bookingId) {
-      if (event === "payment.captured" || event === "order.paid") {
-        if (!paymentId || !orderId) {
-          return NextResponse.json({ success: false, error: "Captured payment reference is missing." }, { status: 400 });
-        }
-        const member = await MembershipService.activate(
-          { membershipId, orderId, paymentId, paidAmountPaise: paymentEntity?.amount },
-          true
-        );
-        return NextResponse.json({ received: true, event, membershipStatus: member.status });
-      }
-      if (event === "payment.failed") {
-        await MembershipService.markFailed(membershipId);
-        return NextResponse.json({ received: true, event });
-      }
-      return NextResponse.json({ received: true, event });
+    if (!bookingId && !groupCode && !membershipId) return NextResponse.json({ received: true, event });
+    // order.paid can omit the payment entity. Its companion payment.captured event settles it.
+    if (event === "order.paid" && !paymentId) return NextResponse.json({ received: true, event });
+    if (!paymentId || !orderId) {
+      return NextResponse.json({ success: false, error: "Captured payment reference is missing." }, { status: 400 });
     }
 
-    if (!bookingId) {
-      // Event without booking ID notes (e.g. external transaction)
-      return NextResponse.json({ received: true, note: "No booking ID in notes" });
-    }
-
-    if (event === "payment.captured" || event === "order.paid") {
-      if (!paymentId) {
-        return NextResponse.json({ success: false, error: "Captured payment reference is missing." }, { status: 400 });
-      }
-      // Idempotently confirm payment
-      const booking = await BookingService.confirmPayment({
-        bookingId,
-        orderId,
-        paymentId,
-      }, true);
-
-      return NextResponse.json({
-        received: true,
-        event,
-        bookingCode: booking.bookingCode,
-        status: booking.bookingStatus,
-        notificationStatus: booking.notificationStatus,
-      });
-    }
-
-    if (event === "payment.failed") {
-      const failedBooking = await BookingService.markPaymentFailed(
-        bookingId,
-        paymentEntity?.error_description || "Payment failed via gateway."
-      );
-
-      return NextResponse.json({
-        received: true,
-        event,
-        bookingCode: failedBooking.bookingCode,
-        status: failedBooking.bookingStatus,
-      });
+    if (groupCode && !bookingId) {
+      await BookingService.confirmGroupPayment({ groupCode, orderId, paymentId }, true);
+    } else if (membershipId && !bookingId) {
+      await MembershipService.activate({ membershipId, orderId, paymentId, paidAmountPaise: paymentEntity?.amount }, true);
+    } else {
+      await BookingService.confirmPayment({ bookingId, orderId, paymentId }, true);
     }
 
     return NextResponse.json({ received: true, event });

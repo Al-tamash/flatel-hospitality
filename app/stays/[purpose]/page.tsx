@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: StayPurposePageProps): Promis
   const { purpose } = await params;
   if (!isPurposeId(purpose)) return { title: "Not Found | Flatel Hospitality" };
   const { seo } = getPurposePage(purpose, "en");
-  return { title: seo.title, description: seo.description };
+  return { title: seo.title, description: seo.description, alternates: publicPageAlternates(`/stays/${purpose}`, "en") };
 }
 
 export default async function StayPurposePage({ params }: StayPurposePageProps) {

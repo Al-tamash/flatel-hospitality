@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
@@ -27,6 +28,7 @@ export async function generateMetadata({
   }
 
   return {
+    alternates: publicPageAlternates(`/branches/${slug}`, "en"),
     title: `${branch.name} Branch | Flatel Hospitality`,
     description: `Explore premium furnished flats at Flatel Hospitality ${branch.name}. ${branch.address}.`,
   };

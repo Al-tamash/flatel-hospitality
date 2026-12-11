@@ -1,3 +1,5 @@
+import { publicPageAlternates } from "@/lib/site-seo";
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { HeroSection } from "@/components/hero-section";
 import { FeaturedFlats } from "@/components/featured-flats";
@@ -10,6 +12,8 @@ import { MembershipStrip } from "@/components/home/membership-strip";
 import { PromoBanner } from "@/components/home/promo-banner";
 import { SiteFooter } from "@/components/site-footer";
 import { Reveal } from "@/components/motion/reveal";
+
+export const metadata: Metadata = { alternates: publicPageAlternates("/", "en") };
 
 export default function Home() {
   return (

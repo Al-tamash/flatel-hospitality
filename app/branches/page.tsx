@@ -1,3 +1,4 @@
+import { publicPageAlternates } from "@/lib/site-seo";
 import * as React from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -7,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
+  alternates: publicPageAlternates("/branches", "en"),
   title: "Our Branches | Flatel Hospitality Hyderabad",
   description:
     "Explore Flatel Hospitality serviced branches in Barkas Salala and Moghal Pura, Hyderabad. Premium furnished 1 to 4 BHK flats.",
