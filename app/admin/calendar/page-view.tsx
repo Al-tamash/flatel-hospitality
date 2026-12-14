@@ -5,13 +5,18 @@ import {
   CalendarX,
   Plus,
   Trash2,
-  Check,
   Clock,
   RefreshCw,
-  AlertCircle,
 } from "lucide-react";
 import { RoomDetail } from "@/lib/mock-rooms";
 import { BlockedDateRecord } from "@/lib/calendar-service";
+import {
+  AdminConfirmModal,
+  AdminNotice,
+  AdminPageHeader,
+  AdminTableSkeleton,
+  formatFlatLabel,
+} from "@/components/admin/admin-ui";
 
 function getLocalDateInputValue(date = new Date()) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -21,7 +26,9 @@ function getLocalDateInputValue(date = new Date()) {
 export default function AdminCalendarPage() {
   const [blocks, setBlocks] = React.useState<BlockedDateRecord[]>([]);
   const [units, setUnits] = React.useState<RoomDetail[]>([]);
+  const [branches, setBranches] = React.useState<Array<{ slug: string; name: string }>>([]);
   const [selectedUnit, setSelectedUnit] = React.useState("");
+  const [filterUnit, setFilterUnit] = React.useState("all");
   const [dateStart, setDateStart] = React.useState("");
   const [dateEnd, setDateEnd] = React.useState("");
   const [reason, setReason] = React.useState("");
@@ -29,6 +36,8 @@ export default function AdminCalendarPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [notification, setNotification] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = React.useState<BlockedDateRecord | null>(null);
+  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
@@ -42,21 +51,22 @@ export default function AdminCalendarPage() {
       const calData = await calRes.json();
       const invData = await invRes.json();
 
-      if (calData.success) {
-        setBlocks(calData.blockedDates || []);
+      if (!calRes.ok || !calData.success) {
+        throw new Error(calData.error || "Failed to load calendar blocks.");
       }
-      if (invData.success && invData.units) {
+      setBlocks(calData.blockedDates || []);
+
+      if (invRes.ok && invData.success && invData.units) {
         setUnits(invData.units);
-        if (invData.units.length > 0 && !selectedUnit) {
-          setSelectedUnit(invData.units[0].slug);
-        }
+        setBranches(invData.branches || []);
+        setSelectedUnit((current) => current || invData.units[0]?.slug || "");
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load calendar data.");
     } finally {
       setIsLoading(false);
     }
-  }, [selectedUnit]);
+  }, []);
 
   React.useEffect(() => {
     queueMicrotask(() => {
@@ -66,6 +76,9 @@ export default function AdminCalendarPage() {
 
   const handleAddBlock = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setNotification(null);
+
     if (dateEnd < dateStart) {
       setError("End date must be on or after the start date.");
       return;
@@ -85,104 +98,96 @@ export default function AdminCalendarPage() {
       });
 
       const data = await res.json();
-      if (data.success) {
-        setNotification(`Successfully blocked dates for ${selectedUnit.toUpperCase()}!`);
-        setTimeout(() => setNotification(null), 3500);
-        fetchData();
+      if (res.ok && data.success) {
+        setNotification(`Blocked ${dateStart}${dateEnd !== dateStart ? ` to ${dateEnd}` : ""} for ${formatFlatLabel(selectedUnit)}.`);
+        setDateStart("");
+        setDateEnd("");
+        setReason("");
+        await fetchData();
       } else {
-        alert(data.error || "Failed to block dates.");
+        setError(data.error || "Failed to block dates.");
       }
     } catch {
-      alert("Network error blocking dates.");
+      setError("Network error while blocking dates.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeleteBlock = async (id: string) => {
-    const block = blocks.find((item) => item.id === id);
-    const details = block ? `${block.unit_id} on ${block.blocked_date}` : "this date block";
-    if (!window.confirm(`Remove the blackout for ${details}? The unit may become bookable on that date.`)) return;
-
+  const confirmDeleteBlock = async () => {
+    if (!pendingDelete) return;
+    setIsDeleting(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/admin/calendar?id=${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/admin/calendar?id=${encodeURIComponent(pendingDelete.id)}`, {
         method: "DELETE",
       });
       const data = await res.json();
-      if (data.success) {
-        setNotification("Blackout date removed in Supabase. Unit is now bookable.");
-        setTimeout(() => setNotification(null), 3500);
-        fetchData();
+      if (res.ok && data.success) {
+        setNotification(`Removed blackout on ${pendingDelete.blocked_date} for ${formatFlatLabel(pendingDelete.unit_id)}.`);
+        setPendingDelete(null);
+        await fetchData();
       } else {
-        alert(data.error || "Failed to remove blackout.");
+        setError(data.error || "Failed to remove blackout.");
+        setPendingDelete(null);
       }
     } catch {
-      alert("Network error removing block.");
+      setError("Network error removing blackout.");
+      setPendingDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
+  const visibleBlocks = filterUnit === "all" ? blocks : blocks.filter((b) => b.unit_id === filterUnit);
+
   return (
-    <div className="space-y-6 select-none max-w-7xl mx-auto font-sans">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium tracking-[0.18em] uppercase text-gold mb-1">
-            Availability Engine
-          </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-normal text-fg">
-            Calendar Blackout & Maintenance
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-muted mt-1">
-            Manually lock dates for routine maintenance, deep cleaning, or offline private owner bookings.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={fetchData}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface hover:bg-raised border border-line text-xs text-fg transition-colors cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-gold" : "text-gold"}`} />
-          <span>Refresh</span>
-        </button>
-      </div>
+    <div className="space-y-6 max-w-7xl mx-auto font-sans">
+      <AdminPageHeader
+        title="Calendar Blackouts"
+        description="Lock specific dates for maintenance, deep cleaning, or private offline reservations."
+        actions={
+          <button
+            type="button"
+            onClick={() => void fetchData()}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl bg-surface hover:bg-raised border border-line text-xs font-medium text-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-gold ${isLoading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+        }
+      />
 
       {notification && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
-          <span>{notification}</span>
-        </div>
+        <AdminNotice tone="success" message={notification} onDismiss={() => setNotification(null)} />
       )}
-
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
+        <AdminNotice tone="error" message={error} onDismiss={() => setError(null)} />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Create Blackout Form */}
-        <div className="rounded-2xl bg-raised/75 border border-line backdrop-blur-md p-5 shadow-xl h-fit">
-          <h3 className="font-serif text-lg font-normal text-fg flex items-center gap-2 mb-4">
+        <div className="rounded-2xl bg-raised/75 border border-line p-5 shadow-xl h-fit">
+          <h2 className="font-serif text-lg font-normal text-fg flex items-center gap-2 mb-4">
             <CalendarX className="w-4 h-4 text-gold" />
             <span>Block Specific Dates</span>
-          </h3>
+          </h2>
 
           <form onSubmit={handleAddBlock} className="space-y-3.5 text-xs">
             <div>
-              <label htmlFor="calendar-unit" className="text-xs font-medium tracking-[0.18em] uppercase text-fg-muted block mb-1.5">
-                Select Flat Unit
+              <label htmlFor="calendar-unit" className="text-xs font-medium text-fg-soft block mb-1.5">
+                Residence
               </label>
               <select
                 id="calendar-unit"
                 value={selectedUnit}
                 onChange={(e) => setSelectedUnit(e.target.value)}
-                className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus:border-gold focus:ring-1 focus:ring-gold focus:outline-none transition-colors"
+                className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none transition-colors"
               >
                 {units.map((u) => (
-                  <option key={u.id} value={u.slug} className="bg-surface text-fg">
-                    {u.title} ({u.category} • {u.branchSlug === "barkas-salala" ? "Barkas" : "Moghal Pura"})
+                  <option key={u.id} value={u.slug}>
+                    {u.title} ({branches.find((branch) => branch.slug === u.branchSlug)?.name || u.branchSlug})
                   </option>
                 ))}
               </select>
@@ -190,7 +195,7 @@ export default function AdminCalendarPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-              <label htmlFor="calendar-start-date" className="text-xs font-medium tracking-[0.18em] uppercase text-fg-muted block mb-1.5">
+                <label htmlFor="calendar-start-date" className="text-xs font-medium text-fg-soft block mb-1.5">
                   Start Date
                 </label>
                 <input
@@ -199,12 +204,16 @@ export default function AdminCalendarPage() {
                   required
                   min={getLocalDateInputValue()}
                   value={dateStart}
-                  onChange={(e) => setDateStart(e.target.value)}
-                  className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus:border-gold focus:ring-1 focus:ring-gold focus:outline-none transition-colors"
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setDateStart(nextStart);
+                    if (dateEnd && dateEnd < nextStart) setDateEnd(nextStart);
+                  }}
+                  className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none transition-colors"
                 />
               </div>
               <div>
-                <label htmlFor="calendar-end-date" className="text-xs font-medium tracking-[0.18em] uppercase text-fg-muted block mb-1.5">
+                <label htmlFor="calendar-end-date" className="text-xs font-medium text-fg-soft block mb-1.5">
                   End Date
                 </label>
                 <input
@@ -214,88 +223,125 @@ export default function AdminCalendarPage() {
                   min={dateStart || getLocalDateInputValue()}
                   value={dateEnd}
                   onChange={(e) => setDateEnd(e.target.value)}
-                  className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus:border-gold focus:ring-1 focus:ring-gold focus:outline-none transition-colors"
+                  className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="calendar-reason" className="text-xs font-medium tracking-[0.18em] uppercase text-fg-muted block mb-1.5">
-                Reason / Maintenance Note
+              <label htmlFor="calendar-reason" className="text-xs font-medium text-fg-soft block mb-1.5">
+                Reason / Note
               </label>
               <input
                 id="calendar-reason"
                 type="text"
                 required
                 maxLength={160}
-                placeholder="Enter the reason for blocking these dates"
+                placeholder="e.g. Deep cleaning or owner stay"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg focus:border-gold focus:ring-1 focus:ring-gold focus:outline-none transition-colors"
+                className="w-full bg-surface/90 border border-control rounded-xl px-3 py-2 text-fg placeholder-fg-faint focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none transition-colors"
               />
             </div>
 
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-110 text-ink font-bold text-xs transition-all shadow-md shadow-gold/15 disabled:opacity-50 cursor-pointer"
+              disabled={isSubmitting || !selectedUnit}
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 min-h-[40px] rounded-xl bg-gradient-to-r from-gold to-gold-deep hover:brightness-110 text-ink font-bold text-xs transition-[filter] shadow-md shadow-gold/15 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>{isSubmitting ? "Locking Dates..." : "Block Dates in Database"}</span>
+              <span>{isSubmitting ? "Locking Dates…" : "Block Dates"}</span>
             </button>
           </form>
         </div>
 
         {/* Existing Blackout List */}
-        <div className="lg:col-span-2 rounded-2xl bg-raised/75 border border-line backdrop-blur-md p-5 shadow-xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-serif text-lg font-normal text-fg flex items-center gap-2">
-              <Clock className="w-4 h-4 text-gold" />
-              <span>Active Date Blocks <span className="font-serif oldstyle-nums">({blocks.length})</span></span>
-            </h3>
-            <span className="text-xs text-fg-muted">
-              These dates are rejected by the booking availability engine.
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {blocks.length === 0 ? (
-              <div className="p-8 text-center text-fg-muted text-xs">
-                No active calendar blackouts. All flats are open for booking.
-              </div>
-            ) : (
-              blocks.map((block) => (
-                <div
-                  key={block.id}
-                  className="p-4 rounded-xl bg-surface border border-line-soft flex items-center justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-gold text-xs uppercase font-mono px-2 py-0.5 rounded-md bg-raised border border-line">
-                        {block.unit_id}
-                      </span>
-                      <span className="text-xs text-fg font-serif oldstyle-nums font-semibold">
-                        {block.blocked_date}
-                      </span>
-                    </div>
-                    <p className="text-xs text-fg-muted">{block.reason || "Maintenance"}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteBlock(block.id)}
-                    className="p-2 rounded-lg bg-raised hover:bg-rose-500/20 text-fg-muted hover:text-rose-400 border border-line-soft transition-colors cursor-pointer"
-                    title="Remove Blackout"
-                    aria-label={`Remove blackout for ${block.unit_id} on ${block.blocked_date}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))
+        <div className="lg:col-span-2 rounded-2xl bg-raised/75 border border-line p-5 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="font-serif text-lg font-normal text-fg flex items-center gap-2">
+                <Clock className="w-4 h-4 text-gold" />
+                <span>Active Date Blocks ({visibleBlocks.length})</span>
+              </h2>
+              <p className="text-xs text-fg-muted mt-0.5">
+                Blocked dates cannot be booked on the website.
+              </p>
+            </div>
+            {units.length > 0 && (
+              <select
+                aria-label="Filter blackouts by residence"
+                value={filterUnit}
+                onChange={(e) => setFilterUnit(e.target.value)}
+                className="bg-surface border border-control rounded-xl px-3 py-1.5 text-xs text-fg focus-visible:border-gold focus-visible:outline-none"
+              >
+                <option value="all">All residences</option>
+                {units.map((u) => (
+                  <option key={u.id} value={u.slug}>
+                    {u.title}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
+
+          {isLoading && blocks.length === 0 ? (
+            <AdminTableSkeleton rows={3} />
+          ) : visibleBlocks.length === 0 ? (
+            <div className="p-8 text-center text-fg-muted text-xs border border-line-soft rounded-xl bg-surface">
+              No active calendar blackouts. All flats are open for booking.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {visibleBlocks.map((block) => {
+                const unitTitle = units.find((u) => u.slug === block.unit_id)?.title || formatFlatLabel(block.unit_id);
+                return (
+                  <div
+                    key={block.id}
+                    className="p-4 rounded-xl bg-surface border border-line-soft flex items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-gold text-xs px-2 py-0.5 rounded-md bg-raised border border-line">
+                          {unitTitle}
+                        </span>
+                        <span className="text-xs text-fg tabular-nums font-semibold">
+                          {block.blocked_date}
+                        </span>
+                      </div>
+                      <p className="text-xs text-fg-muted truncate">{block.reason || "Maintenance"}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(block)}
+                      className="p-2 rounded-lg bg-raised hover:bg-rose-500/20 text-fg-muted hover:text-rose-400 border border-line-soft transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer shrink-0"
+                      title="Remove Blackout"
+                      aria-label={`Remove blackout for ${unitTitle} on ${block.blocked_date}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
+
+      <AdminConfirmModal
+        open={Boolean(pendingDelete)}
+        title="Remove blackout date?"
+        description={
+          pendingDelete
+            ? `Unblock ${pendingDelete.blocked_date} for ${formatFlatLabel(pendingDelete.unit_id)}? Guests will be able to book this date again.`
+            : ""
+        }
+        confirmLabel="Remove Blackout"
+        tone="danger"
+        busy={isDeleting}
+        onConfirm={() => void confirmDeleteBlock()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

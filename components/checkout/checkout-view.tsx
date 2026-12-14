@@ -19,8 +19,9 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { getRoomById, ALL_MASTER_ADDONS, type RoomDetail } from "@/lib/mock-rooms";
-import { getBranchBySlug, BRAND_NAME } from "@/lib/constants";
+import { getRoomById, type RoomDetail } from "@/lib/mock-rooms";
+import { useLivePurposeServices } from "@/lib/purpose/use-live-services";
+import { getBranchBySlug, BRAND_NAME, type Branch } from "@/lib/constants";
 import { calculateFlatelPrice, type FareCalculationResult } from "@/lib/pricing";
 import { WELCOME_PROMO, getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
 import { PromoCodeBox } from "@/components/booking/promo-code-box";
@@ -182,6 +183,7 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
   const [room, setRoom] = React.useState<RoomDetail | null>(() =>
     propertySlug ? getRoomById(propertySlug) || null : null
   );
+  const [branches, setBranches] = React.useState<Branch[]>([]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -190,6 +192,7 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
       .then((response) => response.json())
       .then((data) => {
         if (!isMounted || !data.success || !Array.isArray(data.units)) return;
+        if (Array.isArray(data.branches)) setBranches(data.branches);
         const clean = propertySlug.trim().toLowerCase();
         const found = data.units.find(
           (unit: RoomDetail) =>
@@ -205,7 +208,7 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
     };
   }, [propertySlug]);
 
-  const branch = room?.branchSlug ? getBranchBySlug(room.branchSlug) : undefined;
+  const branch = room?.branchSlug ? branches.find((item) => item.slug === room.branchSlug) || getBranchBySlug(room.branchSlug) : undefined;
   const [activeAddonIds, setActiveAddonIds] = React.useState<string[]>(() =>
     addonsParam ? addonsParam.split(",").filter(Boolean) : []
   );
@@ -355,11 +358,12 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
     return `${basePath}/properties/${room?.slug || propertySlug}?${params.toString()}`;
   }, [basePath, checkInDate, checkOutDate, adultsCount, kidsCount, purpose, activeAddonIds, room?.slug, propertySlug]);
 
+  const { allAddons } = useLivePurposeServices();
   const selectedAddonList = React.useMemo(
     () =>
       activeAddonIds.flatMap((id) => {
-        const addon = ALL_MASTER_ADDONS.find((item) => item.id === id);
-        return addon && typeof addon.price === "number"
+        const addon = allAddons.find((item) => item.id === id);
+        return addon && !addon.isFree && typeof addon.price === "number" && addon.price > 0
           ? [{
               id: addon.id,
               name: addon.name,
@@ -368,7 +372,7 @@ function SingleCheckoutView({ locale = "en", paymentGatewayConfigured = true }: 
             }]
           : [];
       }),
-    [activeAddonIds]
+    [activeAddonIds, allAddons]
   );
 
   // The member rate only holds for the exact contact details it was verified against.

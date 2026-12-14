@@ -37,3 +37,13 @@ export async function canAccessBooking(req: NextRequest, booking: BookingRecord)
 
   return (await verifyAdminRequest(req)).authorized;
 }
+
+/** True once the advance has been settled and the reservation remains active (confirmed, checked in, or completed). */
+export function isConfirmedPaidBooking(booking: Pick<BookingRecord, "bookingStatus" | "paymentStatus">): boolean {
+  return (
+    (booking.bookingStatus === "confirmed" ||
+      booking.bookingStatus === "checked_in" ||
+      booking.bookingStatus === "completed") &&
+    (booking.paymentStatus === "advance_paid" || booking.paymentStatus === "fully_paid")
+  );
+}

@@ -9,20 +9,40 @@ import { S3Client } from "@aws-sdk/client-s3";
  * Database tables store R2 object keys and CDN URLs.
  */
 
-const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || "";
-const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || "";
-const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || "";
+function getAccountId(): string {
+  return process.env.CLOUDFLARE_R2_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || "";
+}
 
-export const R2_BUCKET_NAME = process.env.CLOUDFLARE_R2_BUCKET_NAME || "flatel-hospitality";
-export const R2_PUBLIC_BASE_URL =
-  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
-  process.env.CLOUDFLARE_R2_PUBLIC_URL ||
-  "https://pub-f471c3e24db144a6a94c290eececee02.r2.dev";
+function getAccessKeyId(): string {
+  return process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || "";
+}
+
+function getSecretAccessKey(): string {
+  return process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || "";
+}
+
+export function getR2BucketName(): string {
+  return process.env.CLOUDFLARE_R2_BUCKET_NAME || "flatel-images";
+}
+
+export function getR2PublicBaseUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+    process.env.CLOUDFLARE_R2_PUBLIC_URL ||
+    "https://pub-f471c3e24db144a6a94c290eececee02.r2.dev"
+  );
+}
 
 let r2ClientInstance: S3Client | null = null;
+let r2ClientCacheKey = "";
 
 export function getR2Client(): S3Client {
-  if (!r2ClientInstance) {
+  const accountId = getAccountId();
+  const accessKeyId = getAccessKeyId();
+  const secretAccessKey = getSecretAccessKey();
+  const cacheKey = `${accountId}:${accessKeyId}:${secretAccessKey.length}`;
+
+  if (!r2ClientInstance || r2ClientCacheKey !== cacheKey) {
     r2ClientInstance = new S3Client({
       region: "auto",
       endpoint: accountId
@@ -33,6 +53,7 @@ export function getR2Client(): S3Client {
         secretAccessKey: secretAccessKey || "placeholder-secret-key",
       },
     });
+    r2ClientCacheKey = cacheKey;
   }
   return r2ClientInstance;
 }
@@ -46,5 +67,5 @@ export function getR2PublicUrl(key: string): string {
     return key;
   }
   const cleanKey = key.startsWith("/") ? key.slice(1) : key;
-  return `${R2_PUBLIC_BASE_URL.replace(/\/$/, "")}/${cleanKey}`;
+  return `${getR2PublicBaseUrl().replace(/\/$/, "")}/${cleanKey}`;
 }

@@ -56,7 +56,13 @@ export async function PATCH(req: NextRequest) {
     if (!isEmailConfigured()) {
       return NextResponse.json({ success: false, error: "Email is not configured. Set RESEND_API_KEY and EMAIL_FROM." }, { status: 503 });
     }
-    await notifyMembershipJoined(member);
+    const sent = await notifyMembershipJoined(member);
+    if (!sent) {
+      return NextResponse.json(
+        { success: false, error: "Could not send the Member ID email right now. Check Resend settings and try again." },
+        { status: 502 }
+      );
+    }
     return NextResponse.json({ success: true, member });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Action failed.";

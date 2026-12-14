@@ -12,6 +12,7 @@ import { getPromoListPricePerNight, resolvePromoCode } from "@/lib/promo-codes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { InventoryService } from "@/lib/inventory-service";
 import { CalendarService } from "@/lib/calendar-service";
+import { AddonService } from "@/lib/addon-service";
 import { getMasterAddonById } from "@/lib/mock-rooms";
 import { MembershipService } from "@/lib/membership/membership-service";
 import { getMembershipTier } from "@/lib/membership/membership-content";
@@ -63,11 +64,17 @@ export interface PaymentVerificationData {
 export interface DashboardStats {
   todayArrivals: number;
   activeOccupancies: number;
+  totalCapacityUnits: number;
   totalAdvanceCollected: number;
   pendingBalanceDue: number;
   occupancyRate: number;
   totalBookings: number;
 }
+
+const hyderabadTodayFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Kolkata",
+  dateStyle: "short",
+});
 
 // In-memory fallback and runtime cache
 const globalBookingsMap = new Map<string, BookingRecord>();
@@ -298,13 +305,40 @@ export class BookingService {
       }
     }
 
-    // 4. Server-Side Trusted Price Recalculation using authoritative master catalog
+    // 4. Server-Side Trusted Price Recalculation using live Supabase addon catalog
     const verifiedAddons: SelectedPaidAddon[] = [];
     const allAddons: SelectedPaidAddon[] = [];
-    if (data.selectedAddons && Array.isArray(data.selectedAddons)) {
+    if (data.selectedAddons && Array.isArray(data.selectedAddons) && data.selectedAddons.length > 0) {
+      const liveAddons = isTestIsolatedStore
+        ? []
+        : await AddonService.getAllAddons({ onlyActive: true }).catch(() => []);
+      const liveById = new Map(liveAddons.map((addon) => [addon.id, addon]));
+
       for (const rawAddon of data.selectedAddons) {
         if (!rawAddon || !rawAddon.id) continue;
-        const master = getMasterAddonById(rawAddon.id);
+        const live = liveById.get(rawAddon.id);
+        if (live) {
+          if (!live.is_free && typeof live.price === "number" && live.price > 0) {
+            const trustedAddon: SelectedPaidAddon = {
+              id: live.id,
+              name: live.service_name,
+              price: live.price,
+              pricingType: live.pricing_type === "per_night" ? "per_night" : "per_booking",
+            };
+            allAddons.push(trustedAddon);
+            verifiedAddons.push(trustedAddon);
+          } else {
+            allAddons.push({
+              id: live.id,
+              name: live.service_name,
+              price: 0,
+              pricingType: live.is_free ? "per_booking" : "quote",
+            });
+          }
+          continue;
+        }
+
+        const master = isTestIsolatedStore ? getMasterAddonById(rawAddon.id) : undefined;
         if (master && typeof master.price === "number" && master.price > 0) {
           const trustedAddon: SelectedPaidAddon = {
             id: master.id,
@@ -655,7 +689,7 @@ export class BookingService {
   }
 
   /**
-   * Updates booking balance collection status or status
+   * Updates booking balance collection status or reservation status
    */
   static async updateBooking(
     id: string,
@@ -670,38 +704,67 @@ export class BookingService {
       throw new Error(`Booking ${id} not found.`);
     }
 
+    if (updates.balanceCollected === true) {
+      if (booking.bookingStatus === "cancelled" || updates.bookingStatus === "cancelled") {
+        throw new Error("Cancelled bookings cannot be marked as balance collected.");
+      }
+      if (
+        booking.paymentStatus === "failed" ||
+        booking.paymentStatus === "refunded" ||
+        booking.paymentStatus === "pending"
+      ) {
+        throw new Error("Only bookings with a confirmed advance payment can have arrival balance collected.");
+      }
+    }
+
+    const nextBooking: BookingRecord = { ...booking };
     if (updates.balanceCollected !== undefined) {
-      booking.balanceCollected = updates.balanceCollected;
-      if (updates.balanceCollected && booking.bookingStatus === "confirmed") {
-        booking.bookingStatus = "checked_in";
+      nextBooking.balanceCollected = updates.balanceCollected;
+      if (updates.balanceCollected && nextBooking.bookingStatus === "confirmed") {
+        nextBooking.bookingStatus = "checked_in";
+      }
+      if (updates.balanceCollected && nextBooking.paymentStatus === "advance_paid" && updates.paymentStatus === undefined) {
+        nextBooking.paymentStatus = "fully_paid";
       }
     }
     if (updates.bookingStatus !== undefined) {
-      booking.bookingStatus = updates.bookingStatus;
+      nextBooking.bookingStatus = updates.bookingStatus;
     }
     if (updates.paymentStatus !== undefined) {
-      booking.paymentStatus = updates.paymentStatus;
+      nextBooking.paymentStatus = updates.paymentStatus;
     }
 
-    globalBookingsMap.set(booking.id, booking);
-
-    try {
-      const supabase = createAdminClient();
-      const dbUpdates: Record<string, unknown> = {};
-      if (updates.balanceCollected !== undefined) dbUpdates.balance_collected = booking.balanceCollected;
-      if (booking.bookingStatus) dbUpdates.booking_status = booking.bookingStatus;
-      if (booking.paymentStatus) dbUpdates.payment_status = booking.paymentStatus;
-
-      await supabase.from("bookings").update(dbUpdates).eq("id", booking.id);
-    } catch {
-      // ignore
+    if (isTestIsolatedStore) {
+      globalBookingsMap.set(nextBooking.id, nextBooking);
+      return nextBooking;
     }
 
-    return booking;
+    const supabase = createAdminClient();
+    const dbUpdates: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (updates.balanceCollected !== undefined) dbUpdates.balance_collected = nextBooking.balanceCollected;
+    if (nextBooking.bookingStatus) dbUpdates.booking_status = nextBooking.bookingStatus;
+    if (nextBooking.paymentStatus) dbUpdates.payment_status = nextBooking.paymentStatus;
+
+    const { data, error } = await supabase
+      .from("bookings")
+      .update(dbUpdates)
+      .eq("id", booking.id)
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error("Could not update booking in database. Please try again.");
+    }
+
+    const updatedRecord = mapDbRowToBookingRecord(data);
+    globalBookingsMap.set(updatedRecord.id, updatedRecord);
+    return updatedRecord;
   }
 
   /**
-   * Lists all bookings with dynamic search and status filters
+   * Lists all bookings with dynamic search, date, and status filters
    */
   static async listBookings(filters?: {
     status?: string;
@@ -714,95 +777,92 @@ export class BookingService {
       if (filters?.status && filters.status !== "all") {
         testList = testList.filter((b) => b.bookingStatus === filters.status);
       }
-      return testList;
+      if (filters?.date) {
+        testList = testList.filter((b) => b.checkInDate === filters.date);
+      }
+      if (filters?.query) {
+        const q = filters.query.toLowerCase().trim();
+        testList = testList.filter(
+          (b) =>
+            b.bookingCode.toLowerCase().includes(q) ||
+            b.guest.fullName.toLowerCase().includes(q) ||
+            b.guest.phone.includes(q) ||
+            b.guest.email.toLowerCase().includes(q) ||
+            b.unitId.toLowerCase().includes(q)
+        );
+      }
+      return filters?.limit ? testList.slice(0, filters.limit) : testList;
     }
 
-    try {
-      const supabase = createAdminClient();
-      let query = supabase.from("bookings").select("*").order("created_at", { ascending: false });
+    const supabase = createAdminClient();
+    let query = supabase.from("bookings").select("*").order("created_at", { ascending: false });
 
-      if (filters?.status && filters.status !== "all") {
-        query = query.eq("booking_status", filters.status);
-      }
-      if (filters?.limit) {
-        query = query.limit(filters.limit);
-      }
-
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        const records = data.map(mapDbRowToBookingRecord);
-        for (const r of records) {
-          globalBookingsMap.set(r.id, r);
-        }
-
-        let filtered = records;
-        if (filters?.query) {
-          const q = filters.query.toLowerCase().trim();
-          filtered = filtered.filter(
-            (b) =>
-              b.bookingCode.toLowerCase().includes(q) ||
-              b.guest.fullName.toLowerCase().includes(q) ||
-              b.guest.phone.includes(q) ||
-              b.guest.email.toLowerCase().includes(q) ||
-              b.unitId.toLowerCase().includes(q)
-          );
-        }
-        return filtered;
-      }
-    } catch {
-      // fallback
-    }
-
-    let all = Array.from(globalBookingsMap.values());
     if (filters?.status && filters.status !== "all") {
-      all = all.filter((b) => b.bookingStatus === filters.status);
+      query = query.eq("booking_status", filters.status);
     }
-    if (filters?.query) {
-      const q = filters.query.toLowerCase().trim();
-      all = all.filter(
-        (b) =>
-          b.bookingCode.toLowerCase().includes(q) ||
-          b.guest.fullName.toLowerCase().includes(q) ||
-          b.guest.phone.includes(q) ||
-          b.guest.email.toLowerCase().includes(q) ||
-          b.unitId.toLowerCase().includes(q)
+    if (filters?.date && /^\d{4}-\d{2}-\d{2}$/.test(filters.date)) {
+      query = query.eq("check_in_date", filters.date);
+    }
+    if (filters?.query && filters.query.trim()) {
+      const safe = filters.query.trim().replace(/[,%()]/g, " ");
+      query = query.or(
+        `booking_code.ilike.%${safe}%,guest_name.ilike.%${safe}%,guest_phone.ilike.%${safe}%,guest_email.ilike.%${safe}%,unit_id.ilike.%${safe}%`
       );
     }
-    return all;
+    if (filters?.limit && Number.isFinite(filters.limit) && filters.limit > 0) {
+      query = query.limit(filters.limit);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error("Could not load bookings from database.");
+    }
+
+    const records = (data || []).map(mapDbRowToBookingRecord);
+    for (const r of records) {
+      globalBookingsMap.set(r.id, r);
+    }
+    return records;
   }
 
   /**
-   * Calculates live KPIs for Admin Dashboard
+   * Calculates live KPIs for Admin Dashboard (Asia/Kolkata timezone, active paid bookings only)
    */
   static async getAdminStats(): Promise<DashboardStats> {
-    const today = new Date().toISOString().split("T")[0];
+    const today = hyderabadTodayFormatter.format(new Date());
     const allBookings = await this.listBookings();
 
     let todayArrivals = 0;
     let activeOccupancies = 0;
     let totalAdvanceCollected = 0;
     let pendingBalanceDue = 0;
+    let activeBookingsCount = 0;
 
     for (const b of allBookings) {
-      if (b.bookingStatus === "cancelled" || b.paymentStatus === "failed") continue;
+      const isPaid = b.paymentStatus === "advance_paid" || b.paymentStatus === "fully_paid";
+      const isActiveStatus =
+        b.bookingStatus === "confirmed" ||
+        b.bookingStatus === "checked_in" ||
+        b.bookingStatus === "completed";
 
-      // Arrivals today
-      if (b.checkInDate === today) {
+      if (!isPaid || !isActiveStatus) continue;
+      activeBookingsCount++;
+
+      // Arrivals today (exclude completed checkouts)
+      if (b.checkInDate === today && b.bookingStatus !== "completed") {
         todayArrivals++;
       }
 
-      // Active occupancies
-      if (today >= b.checkInDate && today < b.checkOutDate) {
+      // Active occupancies (currently checked in or staying today, excluding already completed)
+      if (b.bookingStatus !== "completed" && today >= b.checkInDate && today < b.checkOutDate) {
         activeOccupancies++;
       }
 
-      // 20% advance collected
-      if (b.paymentStatus === "advance_paid" || b.paymentStatus === "fully_paid") {
-        totalAdvanceCollected += b.pricing.advancePayable;
-      }
+      // 20% advance collected (or 100% if fully_paid)
+      totalAdvanceCollected += b.pricing.advancePayable;
 
-      // Pending 80% due
-      if (!b.balanceCollected) {
+      // Pending 80% due on arrival
+      if (!b.balanceCollected && b.paymentStatus !== "fully_paid") {
         pendingBalanceDue += b.pricing.balanceDueOnArrival;
       }
     }
@@ -816,10 +876,11 @@ export class BookingService {
     return {
       todayArrivals,
       activeOccupancies,
+      totalCapacityUnits,
       totalAdvanceCollected,
       pendingBalanceDue,
       occupancyRate,
-      totalBookings: allBookings.length,
+      totalBookings: activeBookingsCount,
     };
   }
 

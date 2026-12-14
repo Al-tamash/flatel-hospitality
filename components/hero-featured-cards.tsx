@@ -16,31 +16,31 @@ export const FEATURED_PURPOSES = [
   {
     id: "family",
     purposeKey: "family",
-    title: "Family-Friendly Stay",
+    title: "Family-Friendly Stays",
     titleAr: "إقامة عائلية مريحة",
     imageUrl: "/images/purposes/stay-family.jpg",
     href: "/stays/family",
-    description: "2, 3 & 4 BHK Flatels with complimentary infant amenities, laundry, equipped kitchen & entertainment.",
+    description: "Signature 1 to 4 BHK residences across Hyderabad with full kitchens, private space, and thoughtful comforts for babies and kids.",
     descriptionAr: "شقق واسعة مع تجهيزات للأطفال ومطبخ متكامل وغسيل ملابس مجاني.",
   },
   {
     id: "medical",
     purposeKey: "medical",
-    title: "Medistay",
+    title: "Medical Tourism",
     titleAr: "السياحة العلاجية (Medistay)",
     imageUrl: "/images/purposes/stay-medistay.jpg",
     href: "/stays/medical",
-    description: "Private kitchens for patient meals, wheelchair support on request, and Hyderabad hospital travel info.",
+    description: "Private Hyderabad residences with attentive care coordination, recovery essentials, and doorstep medicine delivery.",
     descriptionAr: "مطابخ خاصة لوجبات المرضى، دعم كراسي متحركة عند الطلب، ومعلومات التنقل لمستشفيات حيدر أباد.",
   },
   {
     id: "tourism",
     purposeKey: "tourism",
-    title: "Leisure & Tourism Stay",
+    title: "Leisure & Tourism",
     titleAr: "السياحة والترفيه",
     imageUrl: "/images/purposes/stay-tourism.jpg",
     href: "/stays/tourism",
-    description: "Hyderabad travel kit, dining & shopping guide, sightseeing cabs, heritage walks & Ramoji packages.",
+    description: "Curated city maps, local guides with timings and distances, and private transfers across Hyderabad.",
     descriptionAr: "دليل سياحي وخريطة حيدر أباد وأفضل المطاعم والأسواق وجولات سياحية.",
   },
 ];
@@ -74,12 +74,12 @@ export function HeroFeaturedCards({ className }: HeroFeaturedCardsProps) {
           >
             {/* Framed Full-Bleed Image Container with concentric inner radius */}
             <div className="p-2 sm:p-2.5 pb-1">
-              <div className="relative aspect-[16/10] w-full rounded-lg overflow-hidden bg-surface">
+              <div className="relative aspect-[4/3] w-full rounded-lg overflow-hidden bg-surface">
                 <Image
                   src={card.imageUrl}
                   alt={isAr ? card.titleAr : card.title}
                   fill
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                  className="object-cover object-[center_28%] group-hover:scale-105 transition-transform duration-500 ease-out"
                   sizes="(max-width: 768px) 72vw, 33vw"
                 />
                 {/* Subtle soft dark gradient overlay for depth */}

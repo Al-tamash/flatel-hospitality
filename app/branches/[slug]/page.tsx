@@ -7,6 +7,7 @@ import { BranchDetailView } from "@/components/branches/branch-detail-view";
 import { BRANCHES, getBranchBySlug } from "@/lib/constants";
 import { InventoryService } from "@/lib/inventory-service";
 import { getRoomsByBranch } from "@/lib/mock-rooms";
+import { DynamicBranch } from "@/components/branches/dynamic-branch";
 
 interface BranchPageProps {
   params: Promise<{ slug: string }>;
@@ -18,7 +19,7 @@ export async function generateMetadata({
   params,
 }: BranchPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const branch = getBranchBySlug(slug);
+  const branch = (await InventoryService.getAllBranches()).find((item) => item.slug === slug && item.status === "active");
 
   if (!branch) {
     return {
@@ -42,7 +43,7 @@ export async function generateStaticParams() {
 
 export default async function BranchPage({ params }: BranchPageProps) {
   const { slug } = await params;
-  const branch = getBranchBySlug(slug);
+  const branch = (await InventoryService.getAllBranches()).find((item) => item.slug === slug && item.status === "active");
 
   if (!branch) {
     notFound();
@@ -55,7 +56,7 @@ export default async function BranchPage({ params }: BranchPageProps) {
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-gold/20 selection:text-gold">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 w-full">
-        <BranchDetailView branch={branch} properties={properties} />
+        {getBranchBySlug(slug) ? <BranchDetailView branch={branch} properties={properties} /> : <DynamicBranch branch={branch} properties={properties} />}
       </main>
       <SiteFooter />
     </div>

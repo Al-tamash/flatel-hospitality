@@ -380,20 +380,27 @@ export function AmenitiesSection({ className }: AmenitiesSectionProps) {
           </p>
         </div>
 
-        {/* 2. Clean compact amenities grid (bare icon + title, 2-col mobile / 4-col desktop) */}
+        {/* 2. Structured luxury amenities grid (high-contrast titles + micro-details, 2-col mobile / 4-col desktop) */}
         <div className="w-full">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 sm:gap-x-6 lg:gap-x-8 gap-y-4 sm:gap-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {displayedItems.map((item) => {
               const ItemIcon = item.icon;
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-2.5 py-0.5"
+                  className="flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3.5 p-3.5 sm:p-4 rounded-xl bg-surface/90 border border-line-soft hover:border-line transition-colors duration-200"
                 >
-                  <ItemIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-gold shrink-0" aria-hidden="true" />
-                  <span className={cn("min-w-0 flex-1 font-sans text-xs sm:text-sm font-normal text-fg-soft leading-snug", isAr ? "text-right" : "text-left")}>
-                    {item.name}
-                  </span>
+                  <div className="w-9 h-9 rounded-lg bg-raised border border-line flex items-center justify-center text-gold shrink-0">
+                    <ItemIcon className="w-[18px] h-[18px]" aria-hidden="true" />
+                  </div>
+                  <div className={cn("min-w-0 flex-1 space-y-0.5", isAr ? "text-right" : "text-left")}>
+                    <h3 className="font-sans text-[13px] sm:text-sm font-semibold text-fg leading-snug">
+                      {item.name}
+                    </h3>
+                    <p className="font-sans text-[11px] sm:text-xs text-fg-muted leading-relaxed line-clamp-2">
+                      {item.detail}
+                    </p>
+                  </div>
                 </div>
               );
             })}

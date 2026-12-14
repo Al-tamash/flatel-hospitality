@@ -6,7 +6,7 @@ export interface AddonRecord {
   purpose_tag: "medical" | "wedding" | "tourism" | "corporate" | "family";
   service_name: string;
   is_free: boolean;
-  pricing_type: "flat" | "free" | "per_booking" | "per_night" | "quote";
+  pricing_type: "free" | "per_booking" | "per_night" | "quote";
   price: number | null;
   disclaimer: string | null;
   is_active: boolean;
@@ -17,7 +17,7 @@ export interface CreateAddonInput {
   purpose_tag: "medical" | "wedding" | "tourism" | "corporate" | "family";
   service_name: string;
   is_free: boolean;
-  pricing_type: "flat" | "free" | "per_booking" | "per_night" | "quote";
+  pricing_type: "free" | "per_booking" | "per_night" | "quote";
   price: number | null;
   disclaimer?: string;
   is_active?: boolean;
@@ -38,7 +38,7 @@ export class AddonService {
       }
 
       const { data, error } = await query;
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data as AddonRecord[];
       }
     } catch (err) {
@@ -54,7 +54,7 @@ export class AddonService {
           purpose_tag: pkg.id,
           service_name: addon.name,
           is_free: Boolean(addon.isFree),
-          pricing_type: addon.pricingType || "per_booking",
+          pricing_type: addon.pricingType === "flat" ? "per_booking" : addon.pricingType || "per_booking",
           price: addon.price,
           disclaimer: addon.disclaimer || null,
           is_active: true,
@@ -94,7 +94,7 @@ export class AddonService {
       .single();
 
     if (error) {
-      throw new Error(`Failed to update addon ${id}: ${error.message}`);
+      throw new Error("Could not update service in database.");
     }
 
     return data as AddonRecord;
@@ -124,7 +124,7 @@ export class AddonService {
       .single();
 
     if (error) {
-      throw new Error(`Failed to create addon service: ${error.message}`);
+      throw new Error("Could not create service in database.");
     }
 
     return data as AddonRecord;
@@ -137,7 +137,7 @@ export class AddonService {
     const supabase = createAdminClient();
     const { error } = await supabase.from("addon_services").delete().eq("id", id);
     if (error) {
-      throw new Error(`Failed to delete addon ${id}: ${error.message}`);
+      throw new Error("Could not delete service from database.");
     }
     return true;
   }
@@ -169,7 +169,7 @@ export class AddonService {
 
       return {
         ...pkg,
-        paidAddons: dynamicPaidAddons.length > 0 ? dynamicPaidAddons : pkg.paidAddons,
+        paidAddons: dynamicPaidAddons,
       };
     });
   }

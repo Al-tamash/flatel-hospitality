@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
         maxAge: 0,
         httpOnly: true,
         sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
       });
       return response;
     }

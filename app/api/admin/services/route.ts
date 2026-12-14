@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { AddonService } from "@/lib/addon-service";
 import { verifyAdminRequest } from "@/lib/auth-guard";
+
+function revalidateServicePaths() {
+  try {
+    revalidatePath("/");
+    revalidatePath("/ar");
+    revalidatePath("/checkout");
+    revalidatePath("/ar/checkout");
+    revalidatePath("/stays");
+    revalidatePath("/ar/stays");
+  } catch {}
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -76,6 +88,7 @@ export async function POST(req: NextRequest) {
       is_active: true,
     });
 
+    revalidateServicePaths();
     return NextResponse.json({ success: true, addon: created });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to create addon service.";
@@ -93,14 +106,73 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const { id, ...updates } = body;
-
-    if (!id) {
+    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body.id !== "string" || !body.id.trim()) {
       return NextResponse.json({ success: false, error: "Missing addon service ID." }, { status: 400 });
     }
 
-    const updated = await AddonService.updateAddon(id, updates);
+    const { id, service_name, is_free, pricing_type, price, disclaimer, is_active } = body;
+    const updates: Record<string, unknown> = {};
+
+    if (service_name !== undefined) {
+      if (typeof service_name !== "string" || !service_name.trim() || service_name.trim().length > 100) {
+        return NextResponse.json({ success: false, error: "Enter a service name up to 100 characters." }, { status: 400 });
+      }
+      updates.service_name = service_name.trim();
+    }
+    if (is_free !== undefined) {
+      if (typeof is_free !== "boolean") {
+        return NextResponse.json({ success: false, error: "Invalid free/paid flag." }, { status: 400 });
+      }
+      updates.is_free = is_free;
+    }
+    if (pricing_type !== undefined) {
+      if (typeof pricing_type !== "string" || !["free", "per_booking", "per_night", "quote"].includes(pricing_type)) {
+        return NextResponse.json({ success: false, error: "Choose a valid pricing type." }, { status: 400 });
+      }
+      updates.pricing_type = pricing_type;
+    }
+    if (price !== undefined) {
+      if (price === null) {
+        updates.price = null;
+      } else {
+        const cleanPrice = Number(price);
+        if (!Number.isSafeInteger(cleanPrice) || cleanPrice <= 0) {
+          return NextResponse.json({ success: false, error: "Enter a valid positive whole-rupee price." }, { status: 400 });
+        }
+        updates.price = cleanPrice;
+      }
+    }
+    if (disclaimer !== undefined) {
+      if (disclaimer !== null && typeof disclaimer !== "string") {
+        return NextResponse.json({ success: false, error: "Disclaimer must be text." }, { status: 400 });
+      }
+      const cleanDisclaimer = typeof disclaimer === "string" ? disclaimer.trim() : "";
+      if (cleanDisclaimer.length > 240) {
+        return NextResponse.json({ success: false, error: "Disclaimer must be 240 characters or fewer." }, { status: 400 });
+      }
+      updates.disclaimer = cleanDisclaimer || null;
+    }
+    if (is_active !== undefined) {
+      if (typeof is_active !== "boolean") {
+        return NextResponse.json({ success: false, error: "Invalid active status." }, { status: 400 });
+      }
+      updates.is_active = is_active;
+    }
+
+    if (updates.is_free === true) {
+      updates.pricing_type = "free";
+      updates.price = null;
+    } else if (updates.is_free === false && updates.pricing_type === "free") {
+      return NextResponse.json({ success: false, error: "Paid services cannot use free pricing type." }, { status: 400 });
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ success: false, error: "No valid fields to update." }, { status: 400 });
+    }
+
+    const updated = await AddonService.updateAddon(id.trim(), updates);
+    revalidateServicePaths();
     return NextResponse.json({ success: true, addon: updated });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to update addon service.";
@@ -126,6 +198,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await AddonService.deleteAddon(id);
+    revalidateServicePaths();
     return NextResponse.json({ success: true, message: `Addon ${id} deleted successfully.` });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to delete addon service.";

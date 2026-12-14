@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CalendarService } from "@/lib/calendar-service";
 import { verifyAdminRequest } from "@/lib/auth-guard";
 import { InventoryService } from "@/lib/inventory-service";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(req: NextRequest) {
   try {
@@ -67,15 +68,44 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cleanUnitSlug = unitId.trim().toLowerCase();
     const units = await InventoryService.getAllUnits({ includeInactive: true });
-    if (!units.some((unit) => unit.slug.toLowerCase() === unitId.trim().toLowerCase())) {
+    if (!units.some((unit) => unit.slug.toLowerCase() === cleanUnitSlug)) {
       return NextResponse.json(
         { success: false, error: "Select a valid residence unit." },
         { status: 400 }
       );
     }
 
-    const created = await CalendarService.addBlockedDateRange(unitId, startDate, endDate, reason?.trim());
+    // Check for overlapping confirmed or checked-in reservations on this residence
+    const blockRangeEndExclusive = new Date(`${endDate}T00:00:00.000Z`);
+    blockRangeEndExclusive.setUTCDate(blockRangeEndExclusive.getUTCDate() + 1);
+    const endExclusiveStr = blockRangeEndExclusive.toISOString().slice(0, 10);
+
+    const { data: conflicts, error: conflictError } = await createAdminClient()
+      .from("bookings")
+      .select("booking_code, check_in_date, check_out_date")
+      .eq("unit_id", cleanUnitSlug)
+      .in("booking_status", ["confirmed", "checked_in"])
+      .in("payment_status", ["advance_paid", "fully_paid"])
+      .lt("check_in_date", endExclusiveStr)
+      .gt("check_out_date", startDate);
+
+    if (conflictError) {
+      return NextResponse.json(
+        { success: false, error: "Could not verify existing bookings for these dates." },
+        { status: 500 }
+      );
+    }
+    if (conflicts && conflicts.length > 0) {
+      const codes = conflicts.map((c) => `${c.booking_code} (${c.check_in_date}→${c.check_out_date})`).join(", ");
+      return NextResponse.json(
+        { success: false, error: `Cannot block dates that overlap with active reservations: ${codes}` },
+        { status: 409 }
+      );
+    }
+
+    const created = await CalendarService.addBlockedDateRange(cleanUnitSlug, startDate, endDate, reason?.trim());
     return NextResponse.json({ success: true, blockedDates: created });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to add calendar block.";

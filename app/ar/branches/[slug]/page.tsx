@@ -9,6 +9,7 @@ import { InventoryService } from "@/lib/inventory-service";
 import { getRoomsByBranch } from "@/lib/mock-rooms";
 import { getLocalizedRooms } from "@/lib/i18n/room-localizer";
 import { ARABIC_BRANCH_OVERLAYS } from "@/components/branch-hub";
+import { DynamicBranch } from "@/components/branches/dynamic-branch";
 
 interface ArabicBranchPageProps {
   params: Promise<{ slug: string }>;
@@ -20,7 +21,7 @@ export async function generateMetadata({
   params,
 }: ArabicBranchPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const branch = getBranchBySlug(slug);
+  const branch = (await InventoryService.getAllBranches()).find((item) => item.slug === slug && item.status === "active");
 
   if (!branch) {
     return {
@@ -48,7 +49,7 @@ export async function generateStaticParams() {
 
 export default async function ArabicBranchPage({ params }: ArabicBranchPageProps) {
   const { slug } = await params;
-  const branch = getBranchBySlug(slug);
+  const branch = (await InventoryService.getAllBranches()).find((item) => item.slug === slug && item.status === "active");
 
   if (!branch) {
     notFound();
@@ -62,7 +63,7 @@ export default async function ArabicBranchPage({ params }: ArabicBranchPageProps
     <div className="min-h-screen bg-canvas text-fg flex flex-col selection:bg-gold/20 selection:text-gold font-arabic" dir="rtl">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 w-full">
-        <BranchDetailView branch={branch} properties={properties} />
+        {getBranchBySlug(slug) ? <BranchDetailView branch={branch} properties={properties} /> : <DynamicBranch branch={branch} properties={properties} arabic />}
       </main>
       <SiteFooter />
     </div>

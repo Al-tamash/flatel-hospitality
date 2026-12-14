@@ -241,9 +241,10 @@ export class MembershipService {
       .from("memberships")
       .update({ status: "cancelled", updated_at: new Date().toISOString() })
       .eq("id", id)
+      .in("status", ["active", "pending"])
       .select("*")
       .maybeSingle();
-    if (error || !data) throw new Error("Membership could not be cancelled.");
+    if (error || !data) throw new Error("Only active or pending memberships can be cancelled.");
     return mapRow(data);
   }
 
@@ -307,9 +308,17 @@ export class MembershipService {
     if (error || !data) return null;
     const member = mapRow(data);
 
-    const stayStart = input.stayStart ? new Date(input.stayStart) : new Date();
-    const checkAt = Number.isNaN(stayStart.getTime()) ? new Date() : stayStart;
-    if (member.status !== "active" || !member.validUntil || new Date(member.validUntil) < checkAt) return null;
+    const now = new Date();
+    const stayStart = input.stayStart ? new Date(input.stayStart) : now;
+    const checkAt = Number.isNaN(stayStart.getTime()) ? now : stayStart;
+    if (
+      member.status !== "active" ||
+      !member.validUntil ||
+      new Date(member.validUntil) <= now ||
+      new Date(member.validUntil) < checkAt
+    ) {
+      return null;
+    }
 
     const emailMatches = Boolean(input.email) && member.email.toLowerCase() === input.email!.trim().toLowerCase();
     const phoneMatches = Boolean(input.phone) && normalizePhone(member.phone) === normalizePhone(input.phone!);

@@ -13,6 +13,7 @@ import {
   isPurposeId,
   type PurposeId,
 } from "@/lib/purpose/purpose-services";
+import { useLivePurposeServices } from "@/lib/purpose/use-live-services";
 import type { FacilityAddon } from "@/lib/mock-rooms";
 import { ARABIC_ADDONS_TRANSLATION } from "@/components/rooms/booking-sidebar";
 
@@ -37,9 +38,16 @@ export function PurposeServices({
   const isAr = usePathname()?.startsWith("/ar") ?? false;
   const locale = isAr ? "ar" : "en";
   const purpose = isPurposeId(selectedPurposeId) ? selectedPurposeId : null;
-  const services = purpose ? getPurposeServices(purpose) : null;
+  const { packages } = useLivePurposeServices();
+  const services = React.useMemo(() => {
+    if (!purpose) return null;
+    const livePkg = packages.find((pkg) => pkg.id === purpose);
+    if (!livePkg) return getPurposeServices(purpose);
+    return { free: livePkg.complimentaryServices ?? [], paid: livePkg.paidAddons ?? [] };
+  }, [purpose, packages]);
 
   const priceLabel = (addon: FacilityAddon) => {
+    if (addon.isFree) return isAr ? "مجاناً" : "FREE";
     if (addon.price === null) return isAr ? "حسب الطلب" : "On quote";
     const amount = `₹${addon.price.toLocaleString("en-IN")}`;
     const perNight = addon.type === "per_night" || addon.pricingType === "per_night";
@@ -145,7 +153,9 @@ export function PurposeServices({
                             {(isAr && ARABIC_ADDONS_TRANSLATION[addon.id]) || addon.name}
                           </span>
                         </span>
-                        <span className="font-bold text-gold tabular-nums shrink-0">+{priceLabel(addon)}</span>
+                        <span className="font-bold text-gold tabular-nums shrink-0">
+                          {addon.isFree ? priceLabel(addon) : `+${priceLabel(addon)}`}
+                        </span>
                       </label>
                     </li>
                   );

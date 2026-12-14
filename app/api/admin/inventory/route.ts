@@ -1,7 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { InventoryService } from "@/lib/inventory-service";
 import { verifyAdminRequest } from "@/lib/auth-guard";
 import { isSupportedImageSource } from "@/lib/r2/upload";
+
+function revalidatePublicInventoryPaths(slug?: string) {
+  try {
+    revalidatePath("/");
+    revalidatePath("/ar");
+    revalidatePath("/properties");
+    revalidatePath("/ar/properties");
+    revalidatePath("/branches");
+    revalidatePath("/ar/branches");
+    if (slug) {
+      revalidatePath(`/properties/${slug}`);
+      revalidatePath(`/ar/properties/${slug}`);
+    }
+  } catch {
+    // Non-Next runtimes (e.g. unit tests) may not have a revalidation store.
+  }
+}
 
 /** Mirrors the create-time rules for whichever fields an edit actually sends. */
 function validateUnitUpdates(updates: Record<string, unknown>): string | null {
@@ -23,9 +41,16 @@ function validateUnitUpdates(updates: Record<string, unknown>): string | null {
   ) {
     return "Maximum adults cannot be below the base adults.";
   }
-  if (updates.maxKids !== undefined && !isCount(updates.maxKids, 0)) return "Enter a valid child capacity.";
+  if (updates.maxKids !== undefined && updates.maxKids !== null && !isCount(updates.maxKids, 0)) return "Enter a valid child capacity.";
   if (updates.extraPersonFeePerNight !== undefined && !isCount(updates.extraPersonFeePerNight, 0)) return "Enter a valid extra-person fee.";
   if (updates.totalUnits !== undefined && !isCount(updates.totalUnits, 1)) return "Enter a valid unit count.";
+  if (updates.isAvailable !== undefined && typeof updates.isAvailable !== "boolean") return "Invalid availability flag.";
+  if (updates.shortDescription !== undefined && (typeof updates.shortDescription !== "string" || !updates.shortDescription.trim() || updates.shortDescription.length > 400)) {
+    return "Enter a short description up to 400 characters.";
+  }
+  if (updates.fullDescription !== undefined && (typeof updates.fullDescription !== "string" || !updates.fullDescription.trim() || updates.fullDescription.length > 3000)) {
+    return "Enter a full description up to 3000 characters.";
+  }
 
   if (updates.images !== undefined) {
     const images = updates.images;
@@ -132,7 +157,7 @@ export async function POST(req: NextRequest) {
     const hasRequiredDescriptions = descriptionFields.every((value) => typeof value === "string" && value.trim().length > 0);
     const branches = await InventoryService.getAllBranches();
 
-    if (!cleanTitle || cleanTitle.length > 100 || !cleanSlug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length > 60 || !cleanBranchSlug || !allowedCategories.includes(category) || !branches.some((branch) => branch.slug === cleanBranchSlug) || !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(baseAdultCount) || baseAdultCount < 1 || !Number.isSafeInteger(maxAdultCount) || maxAdultCount < baseAdultCount || !Number.isSafeInteger(childCount) || childCount < 0 || !Number.isSafeInteger(extraFee) || extraFee < 0 || !Number.isSafeInteger(unitCount) || unitCount < 1 || cleanImages.length === 0 || cleanImages.length > 12 || !cleanImages.every(isSupportedImageSource) || !hasRequiredDescriptions || !validAmenities) {
+    if (!cleanTitle || cleanTitle.length > 100 || !cleanSlug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length > 50 || !cleanBranchSlug || !allowedCategories.includes(category) || !branches.some((branch) => branch.slug === cleanBranchSlug && branch.status === "active") || !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(baseAdultCount) || baseAdultCount < 1 || !Number.isSafeInteger(maxAdultCount) || maxAdultCount < baseAdultCount || !Number.isSafeInteger(childCount) || childCount < 0 || !Number.isSafeInteger(extraFee) || extraFee < 0 || !Number.isSafeInteger(unitCount) || unitCount < 1 || cleanImages.length === 0 || cleanImages.length > 12 || !cleanImages.every(isSupportedImageSource) || !hasRequiredDescriptions || !validAmenities) {
       return NextResponse.json(
         { success: false, error: "Enter a valid category, branch, price, capacity, at least one photo, and verified residence details." },
         { status: 400 }
@@ -159,6 +184,7 @@ export async function POST(req: NextRequest) {
       landmarks: body.landmarks,
     });
 
+    revalidatePublicInventoryPaths(created.slug);
     return NextResponse.json({ success: true, unit: created });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to create unit.";
@@ -188,7 +214,20 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: invalid }, { status: 400 });
     }
 
+    if (typeof updates.baseAdults === "number" || typeof updates.maxAdults === "number") {
+      const existing = await InventoryService.getUnitBySlug(String(slug));
+      if (!existing) {
+        return NextResponse.json({ success: false, error: "Residence not found." }, { status: 404 });
+      }
+      const nextBase = typeof updates.baseAdults === "number" ? updates.baseAdults : existing.baseAdults;
+      const nextMax = typeof updates.maxAdults === "number" ? updates.maxAdults : existing.maxAdults;
+      if (nextMax < nextBase) {
+        return NextResponse.json({ success: false, error: "Maximum adults cannot be below the base adults." }, { status: 400 });
+      }
+    }
+
     const updated = await InventoryService.updateUnit(slug, updates);
+    revalidatePublicInventoryPaths(updated.slug);
     return NextResponse.json({ success: true, unit: updated });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to update unit.";
@@ -214,6 +253,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     await InventoryService.deleteUnit(slug);
+    revalidatePublicInventoryPaths(slug);
     return NextResponse.json({ success: true, message: `Unit ${slug} deleted successfully.` });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to delete unit.";

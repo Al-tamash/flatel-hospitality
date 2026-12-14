@@ -1,5 +1,5 @@
 import { RoomDetail, MOCK_ROOMS, RoomSpec, RoomGalleryImage, Amenity, LandmarkItem } from "@/lib/mock-rooms";
-import { BRANCHES, Branch } from "@/lib/constants";
+import { Branch } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface CreateUnitInput {
@@ -275,13 +275,15 @@ export class InventoryService {
     const supabase = createAdminClient();
 
     // Look up branch_id
-    const { data: branchData } = await supabase
+    const { data: branchData, error: branchError } = await supabase
       .from("branches")
       .select("id")
       .eq("slug", input.branchSlug)
+      .eq("status", "active")
       .maybeSingle();
 
-    const branchId = branchData?.id || null;
+    if (branchError || !branchData) throw new Error("Select an active branch.");
+    const branchId = branchData.id;
 
     const cleanImages = (input.images || []).filter((img) => !img.startsWith("meta:"));
     if (cleanImages.length === 0) {
@@ -334,8 +336,7 @@ export class InventoryService {
     const newDetail = mapDbRowToRoomDetail(data, bSlug);
     
     // Invalidate and refresh cache
-    inMemoryUnits = [...inMemoryUnits.filter((u) => u.slug !== newDetail.slug), newDetail];
-    lastFetchedAt = Date.now();
+    lastFetchedAt = 0;
 
     return newDetail;
   }
@@ -368,34 +369,53 @@ export class InventoryService {
       updates.landmarks !== undefined;
 
     if (hasMetaUpdates) {
-      const existing = inMemoryUnits.find((u) => u.slug === cleanSlug);
+      const { data: currentRow, error: currentError } = await supabase
+        .from("units")
+        .select(`
+          *,
+          branches:branch_id (
+            slug,
+            name
+          )
+        `)
+        .eq("slug", cleanSlug)
+        .maybeSingle();
+
+      if (currentError) {
+        throw new Error(`Could not load existing unit ${cleanSlug}: ${currentError.message}`);
+      }
+      if (!currentRow) {
+        throw new Error(`Residence ${cleanSlug} not found.`);
+      }
+
+      const existingBranchSlug = (currentRow.branches as { slug?: string } | null)?.slug || "moghal-pura";
+      const existing = mapDbRowToRoomDetail(currentRow, existingBranchSlug);
+
       const cleanImages = updates.images !== undefined
         ? updates.images.filter((img) => !img.startsWith("meta:"))
-        : (existing?.gallery.map((g) => g.url || "").filter(Boolean) as string[] || []);
+        : existing.gallery.map((g) => g.url || "").filter(Boolean);
 
       const metaPayload = {
-        shortDescription: updates.shortDescription !== undefined ? updates.shortDescription : existing?.shortDescription,
-        fullDescription: updates.fullDescription !== undefined ? updates.fullDescription : existing?.fullDescription,
-        specs: updates.specs !== undefined ? updates.specs : existing?.specs,
-        amenities: updates.amenities !== undefined ? updates.amenities : existing?.amenities,
-        landmarks: updates.landmarks !== undefined ? updates.landmarks : existing?.landmarks,
+        shortDescription: updates.shortDescription !== undefined ? updates.shortDescription : existing.shortDescription,
+        fullDescription: updates.fullDescription !== undefined ? updates.fullDescription : existing.fullDescription,
+        specs: updates.specs !== undefined ? updates.specs : existing.specs,
+        amenities: updates.amenities !== undefined ? updates.amenities : existing.amenities,
+        landmarks: updates.landmarks !== undefined ? updates.landmarks : existing.landmarks,
       };
 
       dbUpdates.images = [...cleanImages, `meta:${JSON.stringify(metaPayload)}`];
-    } else if (updates.images !== undefined) {
-      dbUpdates.images = updates.images;
     }
 
     if (updates.branchSlug) {
-      const { data: branchData } = await supabase
+      const { data: branchData, error: branchError } = await supabase
         .from("branches")
         .select("id")
-        .eq("slug", updates.branchSlug)
+        .eq("slug", updates.branchSlug.toLowerCase().trim())
+        .eq("status", "active")
         .maybeSingle();
 
-      if (branchData) {
-        dbUpdates.branch_id = branchData.id;
-      }
+      if (branchError || !branchData) throw new Error("Select an active branch.");
+      dbUpdates.branch_id = branchData.id;
     }
 
     const { data, error } = await supabase
@@ -419,18 +439,36 @@ export class InventoryService {
     const updatedDetail = mapDbRowToRoomDetail(data, bSlug);
 
     // Update memory cache
-    inMemoryUnits = inMemoryUnits.map((u) => (u.slug === cleanSlug ? updatedDetail : u));
-    lastFetchedAt = Date.now();
+    lastFetchedAt = 0;
 
     return updatedDetail;
   }
 
   /**
-   * Deletes a unit from Supabase
+   * Deletes a unit from Supabase after verifying no active or upcoming reservations reference it
    */
   static async deleteUnit(slug: string): Promise<boolean> {
     const supabase = createAdminClient();
     const cleanSlug = slug.toLowerCase().trim();
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata", dateStyle: "short" }).format(new Date());
+
+    const { data: activeBookings, error: bookingCheckError } = await supabase
+      .from("bookings")
+      .select("booking_code")
+      .eq("unit_id", cleanSlug)
+      .in("booking_status", ["confirmed", "checked_in"])
+      .gte("check_out_date", today)
+      .limit(5);
+
+    if (bookingCheckError) {
+      throw new Error("Could not verify existing reservations for this residence.");
+    }
+    if (activeBookings && activeBookings.length > 0) {
+      const codes = activeBookings.map((b) => b.booking_code).join(", ");
+      throw new Error(`Cannot delete this residence while active bookings exist (${codes}). Mark it hidden/unavailable instead.`);
+    }
+
+    await supabase.from("blocked_dates").delete().eq("unit_id", cleanSlug);
 
     const { error } = await supabase
       .from("units")
@@ -438,11 +476,11 @@ export class InventoryService {
       .eq("slug", cleanSlug);
 
     if (error) {
-      throw new Error(`Failed to delete unit ${cleanSlug}: ${error.message}`);
+      throw new Error("Failed to delete residence from database.");
     }
 
     inMemoryUnits = inMemoryUnits.filter((u) => u.slug !== cleanSlug);
-    lastFetchedAt = Date.now();
+    lastFetchedAt = 0;
     return true;
   }
 
@@ -453,20 +491,21 @@ export class InventoryService {
     try {
       const supabase = createAdminClient();
       const { data, error } = await supabase.from("branches").select("*");
-      if (!error && data && data.length > 0) {
+      if (error) throw error;
+      if (data) {
         return data.map((b) => ({
-          id: b.slug as "barkas-salala" | "moghal-pura",
-          slug: b.slug as "barkas-salala" | "moghal-pura",
+          id: b.slug,
+          slug: b.slug,
           name: b.name,
           address: b.address,
-          googleMapsUrl: b.google_maps_url || "https://maps.google.com",
-          status: (b.status || "active") as "active",
+          googleMapsUrl: b.google_maps_url || "",
+          status: b.status || "active",
         }));
       }
-    } catch {
-      // fallback
+    } catch (error) {
+      throw error instanceof Error ? error : new Error("Could not load branches.");
     }
-    return [...BRANCHES];
+    return [];
   }
 
 }

@@ -20,8 +20,8 @@ import {
   Info,
 } from "lucide-react";
 import { BookingRecord } from "@/types/booking";
-import { getRoomById } from "@/lib/mock-rooms";
-import { getBranchBySlug, CONTACT_PHONE, WHATSAPP_CONFIG } from "@/lib/constants";
+import { getRoomById, type RoomDetail } from "@/lib/mock-rooms";
+import { getBranchBySlug, CONTACT_PHONE, WHATSAPP_CONFIG, type Branch } from "@/lib/constants";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SuccessMark } from "@/components/motion/success-mark";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,8 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
   const dict = getDictionary(locale);
   const [loadedBooking, setBooking] = React.useState<BookingRecord | null>(null);
   const [group, setGroup] = React.useState<BookingRecord[] | null>(null);
+  const [liveRoom, setLiveRoom] = React.useState<RoomDetail | null>(null);
+  const [liveBranch, setLiveBranch] = React.useState<Branch | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = React.useState(false);
@@ -51,6 +53,8 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
           throw new Error(data.error || "Booking record not found.");
         }
         setBooking(data.booking);
+        setLiveRoom(data.room || null);
+        setLiveBranch(data.branch || null);
         setGroup(Array.isArray(data.group) && data.group.length > 1 ? data.group : null);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Failed to load booking details.");
@@ -164,15 +168,15 @@ export function BookingConfirmationView({ bookingId, locale = "en" }: BookingCon
     );
   }
 
-  const rawRoom = getRoomById(booking.unitId);
+  const rawRoom = liveRoom || getRoomById(booking.unitId);
   const room = rawRoom ? getLocalizedRoom(rawRoom, locale) : undefined;
-  const branch = rawRoom?.branchSlug ? getBranchBySlug(rawRoom.branchSlug) : undefined;
+  const branch = liveBranch || (rawRoom?.branchSlug ? getBranchBySlug(rawRoom.branchSlug) : undefined);
   const branchName = branch
-    ? (locale === "ar" ? (branch.name === "Barkas Salala" ? "باركاس سلالة" : "مغل بورا") : branch.name)
+    ? (locale === "ar" && branch.slug === "barkas-salala" ? "باركاس سلالة" : locale === "ar" && branch.slug === "moghal-pura" ? "مغل بورا" : branch.name)
     : (locale === "ar" ? "حيدر أباد" : "Hyderabad");
   const branchAddress = branch
-    ? (locale === "ar" ? (branch.slug === "barkas-salala" ? "باركاس سلالة، قرب مطار راجيف غاندي الدولي، حيدر أباد" : "مغل بورا، قرب مستشفى برنس ومستشفيات البلدة القديمة، حيدر أباد") : branch.address)
-    : "Barkas Salala / Moghal Pura, Hyderabad, Telangana";
+    ? branch.address
+    : "";
   const googleMapsUrl = branch?.googleMapsUrl;
 
   const isPendingRequest =

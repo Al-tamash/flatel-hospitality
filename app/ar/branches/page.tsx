@@ -6,6 +6,9 @@ import Link from "next/link";
 import { MapPin, ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { InventoryService } from "@/lib/inventory-service";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   alternates: publicPageAlternates("/branches", "ar"),
@@ -39,7 +42,18 @@ const ARABIC_BRANCH_CARDS = [
   },
 ];
 
-export default function ArabicBranchesIndexPage() {
+export default async function ArabicBranchesIndexPage() {
+  const [allBranches, units] = await Promise.all([
+    InventoryService.getAllBranches(),
+    InventoryService.getAllUnits().catch(() => []),
+  ]);
+  const branches = allBranches.filter((branch) => branch.status === "active");
+  const lowestRateByBranch = new Map<string, number>();
+  for (const unit of units) {
+    if (!unit.branchSlug || !Number.isFinite(unit.basePricePerNight) || unit.basePricePerNight <= 0) continue;
+    const prev = lowestRateByBranch.get(unit.branchSlug);
+    lowestRateByBranch.set(unit.branchSlug, prev === undefined ? unit.basePricePerNight : Math.min(prev, unit.basePricePerNight));
+  }
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary font-arabic" dir="rtl">
       <SiteHeader />
@@ -61,7 +75,7 @@ export default function ArabicBranchesIndexPage() {
 
           {/* Branches Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {ARABIC_BRANCH_CARDS.map((b) => (
+            {ARABIC_BRANCH_CARDS.filter((card) => branches.some((branch) => branch.slug === card.slug)).map((b) => (
               <div
                 key={b.slug}
                 className="rounded-2xl border border-border/70 bg-card overflow-hidden flex flex-col justify-between hover:border-primary/50 transition-colors shadow-lg"
@@ -107,7 +121,9 @@ export default function ArabicBranchesIndexPage() {
                       <span className="text-xs text-muted-foreground uppercase block">ابتداءً من</span>
                       <div className="flex items-baseline gap-1">
                         <span className="font-heading text-xl font-bold text-foreground">
-                          {b.startingRate}
+                          {lowestRateByBranch.has(b.slug)
+                            ? `₹${lowestRateByBranch.get(b.slug)!.toLocaleString("en-IN")}`
+                            : b.startingRate}
                         </span>
                         <span className="text-xs text-muted-foreground">/ ليلة</span>
                       </div>
@@ -122,6 +138,13 @@ export default function ArabicBranchesIndexPage() {
                     </Link>
                   </div>
                 </div>
+              </div>
+            ))}
+            {branches.filter((branch) => !ARABIC_BRANCH_CARDS.some((card) => card.slug === branch.slug)).map((branch) => (
+              <div key={branch.slug} className="rounded-xl border border-border p-6">
+                <h2 className="font-heading heading-sub">{branch.name}</h2>
+                <p className="mt-3 text-sm text-muted-foreground">{branch.address}</p>
+                <Link href={`/ar/branches/${branch.slug}`} className="mt-5 inline-block text-primary underline">استكشف الفرع</Link>
               </div>
             ))}
           </div>

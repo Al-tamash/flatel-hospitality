@@ -18,7 +18,8 @@ export async function generateMetadata({
   params,
 }: PropertyPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const room = getRoomById(slug) || (await InventoryService.getUnitBySlug(slug));
+  const liveRoom = await InventoryService.getUnitBySlug(slug);
+  const room = liveRoom?.isAvailable === false ? null : liveRoom || getRoomById(slug);
 
   if (!room) {
     const branch = getBranchBySlug(slug);
@@ -53,7 +54,11 @@ export async function generateStaticParams() {
 
 export default async function PropertyPage({ params }: PropertyPageProps) {
   const { slug } = await params;
-  const room = (await InventoryService.getUnitBySlug(slug)) || getRoomById(slug);
+  const liveRoom = await InventoryService.getUnitBySlug(slug);
+  if (liveRoom?.isAvailable === false) {
+    notFound();
+  }
+  const room = liveRoom || getRoomById(slug);
 
   if (!room) {
     const branch = getBranchBySlug(slug);

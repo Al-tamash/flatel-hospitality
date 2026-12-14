@@ -1,12 +1,13 @@
-import { canAccessBooking } from "@/lib/booking/access";
+import { canAccessBooking, isConfirmedPaidBooking } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { jsPDF } from "jspdf";
 import { BookingService } from "@/lib/booking-service";
 import type { BookingRecord } from "@/types/booking";
-import { getRoomById } from "@/lib/mock-rooms";
-import { getBranchBySlug, BRAND_NAME, BRAND_TAGLINE, CONTACT_PHONE, CONTACT_EMAIL } from "@/lib/constants";
+import { getRoomById, type RoomDetail } from "@/lib/mock-rooms";
+import { getBranchBySlug, BRAND_NAME, BRAND_TAGLINE, CONTACT_PHONE, CONTACT_EMAIL, type Branch } from "@/lib/constants";
+import { InventoryService } from "@/lib/inventory-service";
 import { shapeAndBidiArabic } from "@/lib/i18n/arabic-reshaper";
 import { getLocalizedRoom } from "@/lib/i18n/room-localizer";
 
@@ -43,16 +44,16 @@ interface GroupNote {
 }
 
 /** Draws one flat's voucher onto the current page of the document. */
-function renderVoucherPage(doc: jsPDF, booking: BookingRecord, isArabic: boolean, groupNote?: GroupNote) {
-  const rawRoom = getRoomById(booking.unitId);
+function renderVoucherPage(doc: jsPDF, booking: BookingRecord, isArabic: boolean, liveRoom: RoomDetail | null, liveBranch?: Branch, groupNote?: GroupNote) {
+  const rawRoom = liveRoom || getRoomById(booking.unitId);
   const room = isArabic && rawRoom ? getLocalizedRoom(rawRoom, "ar") : rawRoom;
-  const branch = rawRoom?.branchSlug ? getBranchBySlug(rawRoom.branchSlug) : undefined;
+  const branch = liveBranch || (rawRoom?.branchSlug ? getBranchBySlug(rawRoom.branchSlug) : undefined);
   const branchName = branch
-    ? (isArabic ? (branch.name === "Barkas Salala" ? "باركاس سلالة" : "مغل بورا") : branch.name)
+    ? (isArabic && branch.slug === "barkas-salala" ? "باركاس سلالة" : isArabic && branch.slug === "moghal-pura" ? "مغل بورا" : branch.name)
     : (isArabic ? "حيدر أباد" : "Hyderabad");
   const branchAddress = branch
-    ? (isArabic ? (branch.slug === "barkas-salala" ? "باركاس سلالة، قرب مطار راجيف غاندي، حيدر أباد" : "مغل بورا، قرب مستشفى برنس ومستشفيات البلدة القديمة") : branch.address)
-    : "Barkas Salala / Moghal Pura, Hyderabad, Telangana";
+    ? branch.address
+    : "";
 
 
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -588,7 +589,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       );
     }
 
-    if (booking.bookingStatus !== "confirmed" || booking.paymentStatus !== "advance_paid") {
+    if (!isConfirmedPaidBooking(booking)) {
       return NextResponse.json(
         { success: false, error: "A voucher is available after payment is confirmed." },
         { status: 409 }
@@ -600,7 +601,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const isArabic = lang === "ar";
 
     const flats = await loadVoucherFlats(booking);
-    if (flats.some((flat) => flat.bookingStatus !== "confirmed" || flat.paymentStatus !== "advance_paid")) {
+    if (flats.some((flat) => !isConfirmedPaidBooking(flat))) {
       return NextResponse.json(
         { success: false, error: "A voucher is available after payment is confirmed." },
         { status: 409 }
@@ -614,9 +615,13 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       format: "a4",
     });
     const groupCode = flats.length > 1 ? booking.groupCode : undefined;
+    const branches = await InventoryService.getAllBranches();
+    const rooms = await Promise.all(flats.map((flat) => InventoryService.getUnitBySlug(flat.unitId)));
     flats.forEach((flat, index) => {
       if (index > 0) doc.addPage();
-      renderVoucherPage(doc, flat, isArabic, groupCode ? { code: groupCode, index, total: flats.length } : undefined);
+      const room = rooms[index];
+      const branch = branches.find((item) => item.slug === room?.branchSlug);
+      renderVoucherPage(doc, flat, isArabic, room, branch, groupCode ? { code: groupCode, index, total: flats.length } : undefined);
     });
 
     // Generate PDF Buffer

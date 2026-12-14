@@ -6,6 +6,9 @@ import Link from "next/link";
 import { MapPin, ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { InventoryService } from "@/lib/inventory-service";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   alternates: publicPageAlternates("/branches", "en"),
@@ -39,7 +42,18 @@ const BRANCH_CARDS = [
   },
 ];
 
-export default function BranchesIndexPage() {
+export default async function BranchesIndexPage() {
+  const [allBranches, units] = await Promise.all([
+    InventoryService.getAllBranches(),
+    InventoryService.getAllUnits().catch(() => []),
+  ]);
+  const branches = allBranches.filter((branch) => branch.status === "active");
+  const lowestRateByBranch = new Map<string, number>();
+  for (const unit of units) {
+    if (!unit.branchSlug || !Number.isFinite(unit.basePricePerNight) || unit.basePricePerNight <= 0) continue;
+    const prev = lowestRateByBranch.get(unit.branchSlug);
+    lowestRateByBranch.set(unit.branchSlug, prev === undefined ? unit.basePricePerNight : Math.min(prev, unit.basePricePerNight));
+  }
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary">
       <SiteHeader />
@@ -61,7 +75,7 @@ export default function BranchesIndexPage() {
 
           {/* Branches Grid */}
           <div data-stagger className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {BRANCH_CARDS.map((b) => (
+            {BRANCH_CARDS.filter((card) => branches.some((branch) => branch.slug === card.slug)).map((b) => (
               <div
                 key={b.slug}
                 className="rounded-2xl border border-border/70 bg-card overflow-hidden flex flex-col justify-between card-lift shadow-lg"
@@ -89,11 +103,11 @@ export default function BranchesIndexPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
                       <MapPin className="w-3.5 h-3.5" />
-                      <span>{b.location}</span>
+                      <span>{branches.find((branch) => branch.slug === b.slug)?.address || b.location}</span>
                     </div>
 
                     <h2 className="font-heading text-foreground heading-sub">
-                      {b.name}
+                      {branches.find((branch) => branch.slug === b.slug)?.name || b.name}
                     </h2>
 
                     <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pt-1">
@@ -107,7 +121,9 @@ export default function BranchesIndexPage() {
                       <span className="text-xs text-muted-foreground uppercase block">Starting from</span>
                       <div className="flex items-baseline gap-1">
                         <span className="font-heading text-xl font-bold text-foreground">
-                          {b.startingRate}
+                          {lowestRateByBranch.has(b.slug)
+                            ? `₹${lowestRateByBranch.get(b.slug)!.toLocaleString("en-IN")}`
+                            : b.startingRate}
                         </span>
                         <span className="text-xs text-muted-foreground">/ night</span>
                       </div>
@@ -122,6 +138,13 @@ export default function BranchesIndexPage() {
                     </Link>
                   </div>
                 </div>
+              </div>
+            ))}
+            {branches.filter((branch) => !BRANCH_CARDS.some((card) => card.slug === branch.slug)).map((branch) => (
+              <div key={branch.slug} className="rounded-xl border border-border p-6">
+                <h2 className="font-heading heading-sub">{branch.name}</h2>
+                <p className="mt-3 text-sm text-muted-foreground">{branch.address}</p>
+                <Link href={`/branches/${branch.slug}`} className="mt-5 inline-block text-primary underline">Explore Branch</Link>
               </div>
             ))}
           </div>

@@ -118,6 +118,7 @@ export function PropertiesCatalogView() {
               { id: "2bhk", label: "2 BHK" },
               { id: "3bhk", label: "3 BHK" },
               { id: "4bhk", label: "4 BHK" },
+              ...(flats.some((flat) => flat.category === "5BHK") ? [{ id: "5bhk", label: "5 BHK" }] : []),
             ].map((c) => (
               <button
                 key={c.id}
@@ -180,7 +181,10 @@ export function PropertiesCatalogView() {
             const branchOverlay = isAr && flat.branchSlug ? ARABIC_BRANCH_OVERLAYS[flat.branchSlug] : null;
             const branchName = branchOverlay?.badge || branch?.name || (isAr ? "حيدر أباد" : "Hyderabad");
             const branchAddress = branchOverlay?.address || branch?.address || "";
-            const photoUrl = FLAT_IMAGES[flat.category.toLowerCase()] || "/images/amenities-bedroom-bg.jpg";
+            const photoUrl =
+              rawFlat.gallery?.[0]?.url ||
+              FLAT_IMAGES[flat.category.toLowerCase()] ||
+              "/images/amenities-bedroom-bg.jpg";
             const { viewDetailsHref, bookNowHref } = buildResidenceLinks({
               localePrefix,
               slug: flat.slug,

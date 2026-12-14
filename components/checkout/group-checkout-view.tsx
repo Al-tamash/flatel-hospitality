@@ -20,8 +20,8 @@ import {
 } from "@/lib/razorpay/load-script";
 import { MemberIdField, activeMemberFor, type AppliedMember } from "@/components/checkout/member-id-field";
 import { PurposeServices } from "@/components/rooms/purpose-services";
-import { ALL_MASTER_ADDONS } from "@/lib/mock-rooms";
 import { isPurposeId, pruneAddonsForPurpose, type PurposeId } from "@/lib/purpose/purpose-services";
+import { useLivePurposeServices } from "@/lib/purpose/use-live-services";
 import { BRAND_HEX } from "@/lib/design-tokens";
 
 const formatMoney = (amount: number) => `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -95,16 +95,17 @@ export function GroupCheckoutView({
   const handleToggleAddon = (id: string) =>
     setAddonIds((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
 
+  const { allAddons } = useLivePurposeServices();
   /** Services are chosen once for the whole group; only priced ones are charged, as on the server. */
   const selectedAddons = React.useMemo(
     () =>
       addonIds.flatMap((id) => {
-        const addon = ALL_MASTER_ADDONS.find((item) => item.id === id);
-        return addon && typeof addon.price === "number" && addon.price > 0
+        const addon = allAddons.find((item) => item.id === id);
+        return addon && !addon.isFree && typeof addon.price === "number" && addon.price > 0
           ? [{ id: addon.id, name: addon.name, price: addon.price, pricingType: addon.pricingType === "per_night" ? ("per_night" as const) : ("per_booking" as const) }]
           : [];
       }),
-    [addonIds]
+    [addonIds, allAddons]
   );
 
   /** Same pricing rules as the server, flat by flat. Null until every flat is known. */

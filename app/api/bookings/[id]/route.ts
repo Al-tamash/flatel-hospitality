@@ -1,7 +1,8 @@
-import { canAccessBooking } from "@/lib/booking/access";
+import { canAccessBooking, isConfirmedPaidBooking } from "@/lib/booking/access";
 import { NextRequest, NextResponse } from "next/server";
 import { BookingService } from "@/lib/booking-service";
 import { isRazorpayConfigured } from "@/lib/razorpay/client";
+import { InventoryService } from "@/lib/inventory-service";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -19,8 +20,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const isConfirmedPaid =
-      booking.bookingStatus === "confirmed" && booking.paymentStatus === "advance_paid";
+    const isConfirmedPaid = isConfirmedPaidBooking(booking);
     const isPendingRequestFallback =
       !isRazorpayConfigured() &&
       booking.bookingStatus === "pending" &&
@@ -35,10 +35,15 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     // Multi-flat booking: return every flat so the confirmation can show them together
     const group = booking.groupCode ? await BookingService.getBookingsByGroup(booking.groupCode) : [];
+    const room = await InventoryService.getUnitBySlug(booking.unitId);
+    const branches = await InventoryService.getAllBranches();
+    const branch = branches.find((item) => item.slug === room?.branchSlug);
 
     return NextResponse.json({
       success: true,
       booking,
+      room,
+      branch,
       group: group.length > 1 ? group : undefined,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error: unknown) {

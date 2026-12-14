@@ -43,9 +43,13 @@ export class CalendarService {
       return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
     };
 
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata", dateStyle: "short" }).format(new Date());
     if (!cleanUnitId) throw new Error("A residence unit is required.");
     if (!isDateOnly(startDateStr) || !isDateOnly(endDateStr)) {
       throw new Error("Enter valid start and end dates.");
+    }
+    if (startDateStr < today) {
+      throw new Error("Start date cannot be in the past.");
     }
     if (endDateStr < startDateStr) {
       throw new Error("End date must be on or after the start date.");
@@ -53,6 +57,10 @@ export class CalendarService {
 
     const start = new Date(`${startDateStr}T00:00:00.000Z`);
     const end = new Date(`${endDateStr}T00:00:00.000Z`);
+    const spanDays = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    if (spanDays > 180) {
+      throw new Error("Block at most 180 days per request.");
+    }
 
     const recordsToInsert: { unit_id: string; blocked_date: string; reason: string | null }[] = [];
     const current = new Date(start);
@@ -83,10 +91,17 @@ export class CalendarService {
    * Removes a blocked date by its ID
    */
   static async removeBlockedDate(id: string): Promise<boolean> {
+    const cleanId = id.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)) {
+      throw new Error("Invalid blackout entry ID.");
+    }
     const supabase = createAdminClient();
-    const { error } = await supabase.from("blocked_dates").delete().eq("id", id);
+    const { data, error } = await supabase.from("blocked_dates").delete().eq("id", cleanId).select("id");
     if (error) {
-      throw new Error(`Failed to remove blocked date: ${error.message}`);
+      throw new Error("Failed to remove blocked date.");
+    }
+    if (!data || data.length === 0) {
+      throw new Error("Blackout entry was not found or already removed.");
     }
     return true;
   }

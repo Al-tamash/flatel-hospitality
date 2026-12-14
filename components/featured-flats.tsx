@@ -477,7 +477,11 @@ export function FeaturedFlats({ className }: FeaturedFlatsProps) {
             {orderedRooms.map((rawRoom) => {
               const room = getLocalizedRoom(rawRoom, currentLocale);
               const branch = room.branchSlug ? getBranchBySlug(room.branchSlug) : undefined;
-              const imageUrl = FLAT_IMAGES[room.slug] || "/images/flats/flat-1bhk-luxury.jpg";
+              const imageUrl =
+                rawRoom.gallery?.[0]?.url ||
+                FLAT_IMAGES[room.slug] ||
+                FLAT_IMAGES[room.category.toLowerCase()] ||
+                "/images/flats/flat-1bhk-luxury.jpg";
               const status = visibleStatus[room.slug];
               const booked = status === "booked";
 

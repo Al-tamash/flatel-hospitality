@@ -319,7 +319,13 @@ export function SiteFooter() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span dir="ltr">
+              Designed &amp; developed by{" "}
+              <a href="https://www.edonesolution.com" className="hover:text-fg transition-colors underline underline-offset-2">
+                Edone Solutions
+              </a>
+            </span>
             <LanguageSwitcher variant="header" />
           </div>
         </div>

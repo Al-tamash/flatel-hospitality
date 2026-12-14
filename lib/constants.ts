@@ -72,7 +72,7 @@ export interface Branch {
   status: string;
 }
 
-export type BranchItem = (typeof BRANCHES)[number];
+export type BranchItem = Branch;
 
 
 export function getBranchBySlug(slug: string): BranchItem | undefined {

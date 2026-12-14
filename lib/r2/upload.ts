@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getR2Client, getR2PublicUrl, R2_BUCKET_NAME, R2_PUBLIC_BASE_URL } from "./client";
+import { getR2BucketName, getR2Client, getR2PublicBaseUrl, getR2PublicUrl } from "./client";
 
 /** Vercel rejects request bodies above ~4.5MB, so stay safely under it. */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -65,7 +65,7 @@ export function buildImageKey(folder: string, type: UploadImageType): string {
 export async function putImage(key: string, body: Uint8Array, type: UploadImageType): Promise<string> {
   await getR2Client().send(
     new PutObjectCommand({
-      Bucket: R2_BUCKET_NAME,
+      Bucket: getR2BucketName(),
       Key: key,
       Body: body,
       ContentType: type,
@@ -84,7 +84,7 @@ export function isSupportedImageSource(source: string): boolean {
   try {
     const url = new URL(source);
     if (url.protocol !== "https:") return false;
-    return url.hostname === new URL(R2_PUBLIC_BASE_URL).hostname || url.hostname.endsWith(".r2.dev");
+    return url.hostname === new URL(getR2PublicBaseUrl()).hostname || url.hostname.endsWith(".r2.dev");
   } catch {
     return false;
   }

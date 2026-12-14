@@ -13,10 +13,10 @@ import {
  * never undo a payment or a membership that has already been confirmed.
  */
 
-export async function notifyMembershipJoined(member: MembershipRecord): Promise<void> {
-  if (!member.memberCode || !member.validUntil) return;
+export async function notifyMembershipJoined(member: MembershipRecord): Promise<boolean> {
+  if (!member.memberCode || !member.validUntil) return false;
   try {
-    await sendEmail(
+    const result = await sendEmail(
       membershipWelcomeEmail({
         fullName: member.fullName,
         email: member.email,
@@ -26,8 +26,9 @@ export async function notifyMembershipJoined(member: MembershipRecord): Promise<
         siteUrl: getSiteUrl(),
       })
     );
+    return result.sent;
   } catch {
-    // Logged by sendEmail; nothing else to do.
+    return false;
   }
 }
 

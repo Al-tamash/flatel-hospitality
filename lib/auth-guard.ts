@@ -64,6 +64,13 @@ export interface AdminAuthResult {
   status?: number;
 }
 
+function timingSafeSecretMatch(provided: string, expected: string): boolean {
+  if (!provided || !expected) return false;
+  const providedHash = crypto.createHash("sha256").update(provided).digest();
+  const expectedHash = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(providedHash, expectedHash);
+}
+
 /**
  * Verifies that an incoming NextRequest has verified administrative privileges.
  * Supports:
@@ -80,8 +87,9 @@ export async function verifyAdminRequest(req: NextRequest): Promise<AdminAuthRes
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
 
   if (
-    (secret && token && token === secret) ||
-    (secret && adminKeyHeader && adminKeyHeader === secret)
+    secret &&
+    ((token && timingSafeSecretMatch(token, secret)) ||
+      (adminKeyHeader && timingSafeSecretMatch(adminKeyHeader, secret)))
   ) {
     return { authorized: true, email: ADMIN_EMAIL };
   }
