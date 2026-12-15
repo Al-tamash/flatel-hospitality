@@ -71,12 +71,13 @@ export default async function ArabicPropertyPage({ params }: ArabicPropertyPageP
   }
 
   const room = getLocalizedRoom(rawRoom, "ar");
+  const liveBranch = await InventoryService.getBranchBySlug(rawRoom.branchSlug || "moghal-pura");
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary font-arabic" dir="rtl">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 w-full">
-        <RoomDetailView room={room} requestedId={slug} />
+        <RoomDetailView room={room} branch={liveBranch} requestedId={slug} />
       </main>
       <SiteFooter />
     </div>

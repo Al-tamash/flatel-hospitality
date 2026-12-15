@@ -21,9 +21,23 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get("q") || "").trim();
   const branchSlug = (searchParams.get("branch") || "moghal-pura").trim().toLowerCase();
+  const latParam = searchParams.get("lat");
+  const lngParam = searchParams.get("lng");
 
   const branchPin =
     BRANCH_PINS.find((b) => b.slug === branchSlug) || BRANCH_PINS[0];
+
+  const parsedLat = latParam !== null && latParam !== "" ? Number(latParam) : NaN;
+  const parsedLng = lngParam !== null && lngParam !== "" ? Number(lngParam) : NaN;
+  const originCoordinates: LatLng =
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 &&
+    parsedLat <= 90 &&
+    parsedLng >= -180 &&
+    parsedLng <= 180
+      ? [parsedLat, parsedLng]
+      : branchPin.coordinates;
 
   if (!query || query.length < 2) {
     return NextResponse.json({
@@ -41,7 +55,7 @@ export async function GET(request: NextRequest) {
       place.name.toLowerCase().includes(normalizedQuery) ||
       place.nameAr.includes(query)
   ).map((place) => {
-    const km = distanceKm(branchPin.coordinates, place.coordinates);
+    const km = distanceKm(originCoordinates, place.coordinates);
     return {
       id: place.id,
       name: place.name,
@@ -98,7 +112,7 @@ export async function GET(request: NextRequest) {
           const lon = Number(item.lon);
           if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
           const coords: LatLng = [lat, lon];
-          const km = distanceKm(branchPin.coordinates, coords);
+          const km = distanceKm(originCoordinates, coords);
           const rawName = (item.display_name || "").split(",")[0]?.trim() || query;
           const subtitleParts = (item.display_name || "")
             .split(",")

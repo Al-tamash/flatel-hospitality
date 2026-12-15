@@ -63,6 +63,18 @@ export const BRANCHES = [
   },
 ] as const;
 
+export type NearbyPlaceCategory = "hospital" | "heritage" | "transit";
+
+export interface BranchNearbyPlace {
+  id: string;
+  name: string;
+  nameAr?: string;
+  category: NearbyPlaceCategory;
+  latitude?: number | null;
+  longitude?: number | null;
+  distanceKm?: number | null;
+}
+
 export interface Branch {
   id: string;
   name: string;
@@ -70,6 +82,9 @@ export interface Branch {
   address: string;
   googleMapsUrl: string;
   status: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  nearbyPlaces?: BranchNearbyPlace[];
 }
 
 export type BranchItem = Branch;

@@ -15,6 +15,8 @@ import { BRAND_HEX } from "@/lib/design-tokens";
 
 interface NearbyMapProps {
   branchSlug: string;
+  branchName?: string;
+  branchCoordinates?: [number, number] | null;
   googleMapsUrl?: string;
   destination?: {
     name: string;
@@ -26,39 +28,44 @@ interface NearbyMapProps {
 const HYDERABAD_CENTER: [number, number] = [17.3378, 78.486];
 
 /** Gold-on-black map centred on a flat's branch, loaded only when scrolled near. */
-export function NearbyMap({ branchSlug, googleMapsUrl, destination }: NearbyMapProps) {
+export function NearbyMap({ branchSlug, branchName, branchCoordinates, googleMapsUrl, destination }: NearbyMapProps) {
   const isAr = usePathname()?.startsWith("/ar");
-  const pin = BRANCH_PINS.find((b) => b.slug === branchSlug);
+  const staticPin = BRANCH_PINS.find((b) => b.slug === branchSlug);
+  const pinCoordinates = React.useMemo<[number, number] | null>(
+    () => branchCoordinates ?? staticPin?.coordinates ?? null,
+    [branchCoordinates, staticPin]
+  );
+  const pinLabel = branchName || staticPin?.name || "Flatel";
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const { map, L, tileError, tilesLoading } = useLeafletMap(containerRef, {
-    center: pin?.coordinates ?? HYDERABAD_CENTER,
+    center: pinCoordinates ?? HYDERABAD_CENTER,
     zoom: 15,
     lazy: true,
     scrollWheelZoomOnClick: true,
   });
 
   React.useEffect(() => {
-    if (!map || !L || !pin) return;
-    const marker = L.marker(pin.coordinates, {
+    if (!map || !L || !pinCoordinates) return;
+    const marker = L.marker(pinCoordinates, {
       icon: L.divIcon({
         className: "",
-        html: buildFlagPinHtml({ active: true, id: pin.slug }),
+        html: buildFlagPinHtml({ active: true, id: branchSlug }),
         iconSize: FLAG_PIN_SIZE,
         iconAnchor: FLAG_PIN_ANCHOR,
       }),
-      title: `Flatel ${pin.name}`,
+      title: `Flatel ${pinLabel}`,
     }).addTo(map);
     return () => {
       marker.remove();
     };
-  }, [map, L, pin]);
+  }, [map, L, pinCoordinates, branchSlug, pinLabel]);
 
   React.useEffect(() => {
-    if (!map || !L || !pin) return;
+    if (!map || !L || !pinCoordinates) return;
 
     if (!destination) {
-      map.setView(pin.coordinates, 15, { animate: true });
+      map.setView(pinCoordinates, 15, { animate: true });
       return;
     }
 
@@ -72,21 +79,21 @@ export function NearbyMap({ branchSlug, googleMapsUrl, destination }: NearbyMapP
       title: destination.name,
     }).addTo(map);
 
-    const routeLine = L.polyline([pin.coordinates, destination.coordinates], {
+    const routeLine = L.polyline([pinCoordinates, destination.coordinates], {
       color: BRAND_HEX.gold,
       weight: 2.5,
       dashArray: "6 6",
       opacity: 0.85,
     }).addTo(map);
 
-    const bounds = L.latLngBounds([pin.coordinates, destination.coordinates]);
+    const bounds = L.latLngBounds([pinCoordinates, destination.coordinates]);
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, animate: true });
 
     return () => {
       destMarker.remove();
       routeLine.remove();
     };
-  }, [map, L, pin, destination]);
+  }, [map, L, pinCoordinates, destination]);
 
   return (
     <div className="relative h-[260px] lg:h-[340px] rounded-2xl overflow-hidden border border-line bg-canvas">
@@ -94,7 +101,7 @@ export function NearbyMap({ branchSlug, googleMapsUrl, destination }: NearbyMapP
         ref={containerRef}
         className="absolute inset-0 z-0"
         role="region"
-        aria-label={isAr ? `خريطة موقع ${pin?.nameAr ?? ""}` : `Map of ${pin?.name ?? "the branch"}`}
+        aria-label={isAr ? `خريطة موقع ${staticPin?.nameAr ?? pinLabel}` : `Map of ${pinLabel}`}
       />
 
       {map && tilesLoading && !tileError && (

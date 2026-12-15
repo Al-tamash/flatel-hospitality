@@ -23,6 +23,7 @@ import {
   ARABIC_AMENITIES_TRANSLATIONS,
   HIGHLIGHTS_ITEMS,
 } from "@/components/amenities-section";
+import { findCatalogAmenity } from "@/lib/amenities-catalog";
 import type { Amenity } from "@/lib/mock-rooms";
 import { cn } from "@/lib/utils";
 
@@ -103,26 +104,31 @@ export function AmenitiesShowcase({
     const merged: DisplayAmenity[] = [];
     const seenKeys = new Set<string>();
 
-    // 1. Prioritize room-specific amenities first when provided
-    if (roomAmenities && roomAmenities.length > 0) {
+    // When flat-specific amenities are supplied from the dashboard/unit record,
+    // render ONLY those configured amenities (never append unconfigured hardcoded items).
+    if (roomAmenities !== undefined) {
       for (const item of roomAmenities) {
-        const key = normalizeAmenityKey(item.name);
+        const catalogItem = findCatalogAmenity(item.name);
+        const key = catalogItem?.id || normalizeAmenityKey(item.name);
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
 
         const matchedMaster = ALL_AMENITIES_LIST.find((m) => m.id === key);
-        const arTrans = isAr && matchedMaster ? ARABIC_AMENITIES_TRANSLATIONS[matchedMaster.id] : undefined;
+        const arTrans = isAr
+          ? (catalogItem ? { name: catalogItem.nameAr, detail: catalogItem.detailAr } : ARABIC_AMENITIES_TRANSLATIONS[key])
+          : undefined;
 
         merged.push({
           id: key,
           name: arTrans?.name || item.name,
           detail: arTrans?.detail || item.description,
-          icon: matchedMaster?.icon || resolveIcon(item.name),
+          icon: matchedMaster?.icon || resolveIcon(catalogItem?.name || item.name),
         });
       }
+      return merged;
     }
 
-    // 2. Prioritize flagship highlights next (so the initial 6 are the core essentials)
+    // Fallback catalog mode (only when no unit/branch amenities are passed)
     for (const highlight of HIGHLIGHTS_ITEMS) {
       if (seenKeys.has(highlight.id)) continue;
       seenKeys.add(highlight.id);
@@ -135,7 +141,6 @@ export function AmenitiesShowcase({
       });
     }
 
-    // 3. Append remaining verified Flatel inclusions from the 29-item master catalog
     for (const master of ALL_AMENITIES_LIST) {
       if (seenKeys.has(master.id)) continue;
       seenKeys.add(master.id);
@@ -148,7 +153,6 @@ export function AmenitiesShowcase({
       });
     }
 
-    // 3. Include Passenger Elevator & Parking if not already represented
     const extras: Array<{ id: string; name: string; nameAr: string; icon: LucideIcon }> = [
       { id: "elevator", name: "Passenger Elevator", nameAr: "مصعد كهربائي", icon: ArrowUpDown },
       { id: "parking", name: "Dedicated Free Parking", nameAr: "مواقف سيارات مجانية", icon: Car },
@@ -166,6 +170,10 @@ export function AmenitiesShowcase({
 
     return merged;
   }, [roomAmenities, isAr]);
+
+  if (allAmenities.length === 0) {
+    return null;
+  }
 
   const visibleItems = expanded ? allAmenities : allAmenities.slice(0, initialCount);
   const hiddenCount = Math.max(0, allAmenities.length - initialCount);

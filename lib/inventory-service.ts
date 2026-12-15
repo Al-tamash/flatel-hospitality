@@ -1,5 +1,6 @@
 import { RoomDetail, MOCK_ROOMS, RoomSpec, RoomGalleryImage, Amenity, LandmarkItem } from "@/lib/mock-rooms";
-import { Branch } from "@/lib/constants";
+import { Branch, BranchNearbyPlace, NearbyPlaceCategory } from "@/lib/constants";
+import { BRANCH_PROFILES } from "@/lib/branch-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface CreateUnitInput {
@@ -143,7 +144,7 @@ function mapDbRowToRoomDetail(row: Record<string, unknown>, branchSlug?: string)
       bathroom: metaData.specs?.bathroom || mockFallback?.specs?.bathroom || "Modern Bathrooms with Softening Geysers",
     },
     gallery,
-    amenities: metaData.amenities && metaData.amenities.length > 0 ? metaData.amenities : (mockFallback?.amenities || [
+    amenities: Array.isArray(metaData.amenities) ? metaData.amenities : (mockFallback?.amenities || [
       { name: "High-Speed Wi-Fi", iconName: "Wifi" },
       { name: "Air Conditioning", iconName: "Flame" },
       { name: "Smart Android TV", iconName: "Tv" },
@@ -493,19 +494,54 @@ export class InventoryService {
       const { data, error } = await supabase.from("branches").select("*");
       if (error) throw error;
       if (data) {
-        return data.map((b) => ({
-          id: b.slug,
-          slug: b.slug,
-          name: b.name,
-          address: b.address,
-          googleMapsUrl: b.google_maps_url || "",
-          status: b.status || "active",
-        }));
+        return data.map((b) => {
+          const fallbackCoords = BRANCH_PROFILES[b.slug]?.coordinates;
+          const lat = typeof b.latitude === "number" && Number.isFinite(b.latitude) ? b.latitude : (fallbackCoords?.[0] ?? null);
+          const lng = typeof b.longitude === "number" && Number.isFinite(b.longitude) ? b.longitude : (fallbackCoords?.[1] ?? null);
+          const rawPlaces: unknown[] = Array.isArray(b.nearby_places) ? b.nearby_places : [];
+          const nearbyPlaces: BranchNearbyPlace[] = rawPlaces
+            .filter((item: unknown): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+            .map((item: Record<string, unknown>, idx: number) => {
+              const category: NearbyPlaceCategory =
+                item.category === "hospital" || item.category === "heritage" || item.category === "transit"
+                  ? item.category
+                  : "heritage";
+              return {
+                id: typeof item.id === "string" && item.id ? item.id : `place-${idx + 1}`,
+                name: typeof item.name === "string" ? item.name : "",
+                nameAr: typeof item.nameAr === "string" ? item.nameAr : undefined,
+                category,
+                latitude: typeof item.latitude === "number" && Number.isFinite(item.latitude) ? item.latitude : null,
+                longitude: typeof item.longitude === "number" && Number.isFinite(item.longitude) ? item.longitude : null,
+                distanceKm: typeof item.distanceKm === "number" && Number.isFinite(item.distanceKm) ? item.distanceKm : null,
+              };
+            })
+            .filter((item: BranchNearbyPlace) => item.name.length > 0);
+
+          return {
+            id: b.slug,
+            slug: b.slug,
+            name: b.name,
+            address: b.address,
+            googleMapsUrl: b.google_maps_url || "",
+            status: b.status || "active",
+            latitude: lat,
+            longitude: lng,
+            nearbyPlaces,
+          };
+        });
       }
     } catch (error) {
       throw error instanceof Error ? error : new Error("Could not load branches.");
     }
     return [];
+  }
+
+  static async getBranchBySlug(slug: string): Promise<Branch | undefined> {
+    const clean = slug.trim().toLowerCase();
+    if (!clean) return undefined;
+    const branches = await this.getAllBranches();
+    return branches.find((b) => b.slug === clean);
   }
 
 }

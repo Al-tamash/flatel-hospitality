@@ -3,6 +3,45 @@ import { revalidatePath } from "next/cache";
 import { InventoryService } from "@/lib/inventory-service";
 import { verifyAdminRequest } from "@/lib/auth-guard";
 import { isSupportedImageSource } from "@/lib/r2/upload";
+import { AMENITY_ICON_NAMES, inferAmenityIconName } from "@/lib/amenities-catalog";
+import type { Amenity } from "@/lib/mock-rooms";
+
+function normalizeSubmittedAmenities(rawAmenities: unknown): Amenity[] | null {
+  if (!Array.isArray(rawAmenities) || rawAmenities.length > 60) {
+    return null;
+  }
+
+  const normalized: Amenity[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of rawAmenities) {
+    if (!entry || typeof entry !== "object") return null;
+    const record = entry as Record<string, unknown>;
+    const rawName = typeof record.name === "string" ? record.name.trim() : "";
+    if (!rawName || rawName.length > 80) return null;
+
+    if (record.description !== undefined && (typeof record.description !== "string" || record.description.length > 160)) {
+      return null;
+    }
+
+    const iconCandidate = typeof record.iconName === "string" ? record.iconName : "";
+    const iconName = (AMENITY_ICON_NAMES as readonly string[]).includes(iconCandidate)
+      ? (iconCandidate as Amenity["iconName"])
+      : inferAmenityIconName(rawName);
+
+    const key = rawName.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    normalized.push({
+      name: rawName,
+      description: typeof record.description === "string" ? record.description.trim() : undefined,
+      iconName,
+    });
+  }
+
+  return normalized;
+}
 
 function revalidatePublicInventoryPaths(slug?: string) {
   try {
@@ -62,6 +101,13 @@ function validateUnitUpdates(updates: Record<string, unknown>): string | null {
     ) {
       return "Add between 1 and 12 photos hosted on the photo storage or this site.";
     }
+  }
+  if (updates.amenities !== undefined) {
+    const normalizedAmenities = normalizeSubmittedAmenities(updates.amenities);
+    if (!normalizedAmenities) {
+      return "Enter up to 60 valid amenities (each up to 80 characters).";
+    }
+    updates.amenities = normalizedAmenities;
   }
   return null;
 }
@@ -129,29 +175,8 @@ export async function POST(req: NextRequest) {
     const cleanImages = Array.isArray(images)
       ? images.filter((image): image is string => typeof image === "string" && image.trim().length > 0).map((image) => image.trim())
       : [];
-    const allowedAmenityNames = [
-      "Split Air Conditioning",
-      "High-Speed Fiber Wi-Fi",
-      "Private Modular Kitchen",
-      "Smart Android TV",
-      "Double-Door Refrigerator",
-      "Laundry Washing Machine",
-      "Free Covered Parking",
-      "100% Inverter Backup",
-      "Passenger Elevator Lift",
-      "Water Softening Geyser",
-      "Alternate-Day Housekeeping",
-      "24/7 Security CCTV",
-    ];
-    const allowedAmenityIcons = ["Wifi", "UtensilsCrossed", "Flame", "Tv", "Refrigerator", "ArrowUpDown", "Droplets", "Zap"];
-    const requestedAmenities = Array.isArray(body.amenities) ? body.amenities : [];
-    const validAmenities = requestedAmenities.every((amenity: unknown) => {
-      if (!amenity || typeof amenity !== "object") return false;
-      const record = amenity as Record<string, unknown>;
-      return typeof record.name === "string" && allowedAmenityNames.includes(record.name) &&
-        typeof record.iconName === "string" && allowedAmenityIcons.includes(record.iconName) &&
-        (record.description === undefined || (typeof record.description === "string" && record.description.length <= 160));
-    });
+    const normalizedAmenities = body.amenities === undefined ? [] : normalizeSubmittedAmenities(body.amenities);
+    const validAmenities = normalizedAmenities !== null;
     const specs = body.specs && typeof body.specs === "object" ? body.specs as Record<string, unknown> : {};
     const descriptionFields = [body.shortDescription, body.fullDescription, specs.guests, specs.bedrooms, specs.bathroom, specs.kitchen];
     const hasRequiredDescriptions = descriptionFields.every((value) => typeof value === "string" && value.trim().length > 0);
@@ -180,7 +205,7 @@ export async function POST(req: NextRequest) {
       shortDescription: (body.shortDescription as string).trim(),
       fullDescription: (body.fullDescription as string).trim(),
       specs: Object.fromEntries(Object.entries(specs).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])),
-      amenities: requestedAmenities,
+      amenities: normalizedAmenities ?? [],
       landmarks: body.landmarks,
     });
 

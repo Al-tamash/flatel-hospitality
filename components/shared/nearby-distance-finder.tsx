@@ -15,12 +15,15 @@ import {
 import { NearbyMap } from "@/components/rooms/nearby-map";
 import { BRANCH_PINS, MAP_PLACES, type PlaceCategory } from "@/lib/map/places";
 import { distanceKm, type LatLng } from "@/lib/map/geo";
+import type { BranchNearbyPlace } from "@/lib/constants";
 import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { cn } from "@/lib/utils";
 
 interface NearbyDistanceFinderProps {
   branchSlug: string;
   branchName: string;
+  branchCoordinates?: [number, number] | null;
+  nearbyPlaces?: BranchNearbyPlace[];
   googleMapsUrl?: string;
   isAr?: boolean;
   className?: string;
@@ -41,6 +44,8 @@ function estimateDriveMinutes(km: number): number {
 export function NearbyDistanceFinder({
   branchSlug,
   branchName,
+  branchCoordinates,
+  nearbyPlaces,
   googleMapsUrl,
   isAr = false,
   className,
@@ -53,7 +58,7 @@ export function NearbyDistanceFinder({
   const [selectedDestination, setSelectedDestination] = React.useState<{
     name: string;
     subtitle?: string;
-    coordinates: LatLng;
+    coordinates: LatLng | null;
     km: number;
     estimatedDriveMinutes: number;
   } | null>(null);
@@ -64,6 +69,11 @@ export function NearbyDistanceFinder({
   const branchPin = React.useMemo(
     () => BRANCH_PINS.find((b) => b.slug === branchSlug) || BRANCH_PINS[0],
     [branchSlug]
+  );
+
+  const originCoordinates = React.useMemo<LatLng>(
+    () => branchCoordinates ?? branchPin.coordinates,
+    [branchCoordinates, branchPin.coordinates]
   );
 
   // Close autocomplete dropdown on outside click
@@ -95,7 +105,7 @@ export function NearbyDistanceFinder({
       setSearching(true);
       try {
         const res = await fetch(
-          `/api/places/search?q=${encodeURIComponent(trimmed)}&branch=${encodeURIComponent(branchSlug)}`,
+          `/api/places/search?q=${encodeURIComponent(trimmed)}&branch=${encodeURIComponent(branchSlug)}&lat=${originCoordinates[0]}&lng=${originCoordinates[1]}`,
           { signal: controller.signal }
         );
         if (res.ok) {
@@ -119,30 +129,59 @@ export function NearbyDistanceFinder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, branchSlug]);
+  }, [query, branchSlug, originCoordinates]);
 
   // Places for the active category tab, sorted nearest-first from this branch
   const categorizedPlaces = React.useMemo(() => {
     const category: PlaceCategory = activeTab;
+    const hasConfiguredPlaces = Array.isArray(nearbyPlaces) && nearbyPlaces.length > 0;
+
+    if (hasConfiguredPlaces) {
+      return nearbyPlaces
+        .filter((p) => p.category === category)
+        .map((place) => {
+          const hasCoords =
+            typeof place.latitude === "number" &&
+            Number.isFinite(place.latitude) &&
+            typeof place.longitude === "number" &&
+            Number.isFinite(place.longitude);
+          const coords: LatLng | null = hasCoords ? [place.latitude as number, place.longitude as number] : null;
+          const km =
+            typeof place.distanceKm === "number" && Number.isFinite(place.distanceKm)
+              ? place.distanceKm
+              : coords
+                ? distanceKm(originCoordinates, coords)
+                : 0;
+          return {
+            id: place.id,
+            name: (isAr && place.nameAr) ? place.nameAr : place.name,
+            coordinates: coords,
+            km,
+            estimatedDriveMinutes: estimateDriveMinutes(km),
+          };
+        })
+        .sort((a, b) => a.km - b.km);
+    }
+
     return MAP_PLACES.filter((p) => p.category === category)
       .map((place) => {
-        const km = distanceKm(branchPin.coordinates, place.coordinates);
+        const km = distanceKm(originCoordinates, place.coordinates);
         return {
           id: place.id,
           name: isAr ? place.nameAr : place.name,
-          coordinates: place.coordinates,
+          coordinates: place.coordinates as LatLng | null,
           km,
           estimatedDriveMinutes: estimateDriveMinutes(km),
         };
       })
       .sort((a, b) => a.km - b.km)
       .slice(0, 6);
-  }, [activeTab, branchPin.coordinates, isAr]);
+  }, [activeTab, nearbyPlaces, originCoordinates, isAr]);
 
   const handleSelectPlace = (place: {
     name: string;
     subtitle?: string;
-    coordinates: LatLng;
+    coordinates: LatLng | null;
     km: number;
     estimatedDriveMinutes: number;
   }) => {
@@ -179,7 +218,9 @@ export function NearbyDistanceFinder({
   ];
 
   const directionsHref = selectedDestination
-    ? `https://www.google.com/maps/dir/?api=1&origin=${branchPin.coordinates[0]},${branchPin.coordinates[1]}&destination=${selectedDestination.coordinates[0]},${selectedDestination.coordinates[1]}`
+    ? selectedDestination.coordinates
+      ? `https://www.google.com/maps/dir/?api=1&origin=${originCoordinates[0]},${originCoordinates[1]}&destination=${selectedDestination.coordinates[0]},${selectedDestination.coordinates[1]}`
+      : `https://www.google.com/maps/dir/?api=1&origin=${originCoordinates[0]},${originCoordinates[1]}&destination=${encodeURIComponent(selectedDestination.name)}`
     : googleMapsUrl;
 
   return (
@@ -358,39 +399,49 @@ export function NearbyDistanceFinder({
           </div>
 
           {/* Places List for Active Category */}
-          <ul className="divide-y divide-line-soft border-b border-line-soft text-xs">
-            {categorizedPlaces.map((place) => {
-              const isSelected = selectedDestination?.name === place.name;
-              return (
-                <li key={place.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPlace(place)}
-                    className={cn(
-                      "w-full px-3 py-2.5 flex items-center justify-between gap-3 text-start transition-colors cursor-pointer rounded-lg",
-                      isSelected ? "bg-raised/90" : "hover:bg-surface/80"
-                    )}
-                  >
-                    <span className="text-fg font-medium text-xs truncate">
-                      {place.name}
-                    </span>
-                    <span className="font-sans text-xs text-gold shrink-0 font-semibold tabular-nums">
-                      {place.km.toFixed(1)} {isAr ? "كم" : "kms"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {categorizedPlaces.length === 0 ? (
+            <p className="py-5 text-xs text-fg-muted border-b border-line-soft">
+              {isAr
+                ? "لا توجد أماكن مضافة ضمن هذه الفئة لهذا الفرع."
+                : "No places listed in this category for this branch yet."}
+            </p>
+          ) : (
+            <ul className="divide-y divide-line-soft border-b border-line-soft text-xs">
+              {categorizedPlaces.map((place) => {
+                const isSelected = selectedDestination?.name === place.name;
+                return (
+                  <li key={place.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPlace(place)}
+                      className={cn(
+                        "w-full px-3 py-2.5 flex items-center justify-between gap-3 text-start transition-colors cursor-pointer rounded-lg",
+                        isSelected ? "bg-raised/90" : "hover:bg-surface/80"
+                      )}
+                    >
+                      <span className="text-fg font-medium text-xs truncate">
+                        {place.name}
+                      </span>
+                      <span className="font-sans text-xs text-gold shrink-0 font-semibold tabular-nums">
+                        {place.km.toFixed(1)} {isAr ? "كم" : "kms"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         {/* Right: Interactive Leaflet Map */}
         <div className="lg:col-span-6">
           <NearbyMap
             branchSlug={branchSlug}
+            branchName={branchName}
+            branchCoordinates={originCoordinates}
             googleMapsUrl={directionsHref || googleMapsUrl}
             destination={
-              selectedDestination
+              selectedDestination?.coordinates
                 ? {
                     name: selectedDestination.name,
                     coordinates: selectedDestination.coordinates,

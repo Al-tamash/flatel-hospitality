@@ -20,7 +20,13 @@ import {
   EyeOff,
 } from "lucide-react";
 import { formatPrice } from "@/lib/constants";
-import { RoomDetail, Amenity } from "@/lib/mock-rooms";
+import { RoomDetail } from "@/lib/mock-rooms";
+import {
+  AMENITY_CATALOG_CATEGORIES,
+  MASTER_AMENITY_CATALOG,
+  buildAmenitiesPayload,
+  findCatalogAmenity,
+} from "@/lib/amenities-catalog";
 import { cn } from "@/lib/utils";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import {
@@ -38,39 +44,23 @@ function splitImageLines(value: string): string[] {
     .filter(Boolean);
 }
 
-const MASTER_AMENITIES_OPTIONS = [
-  "Split Air Conditioning",
-  "High-Speed Fiber Wi-Fi",
-  "Private Modular Kitchen",
-  "Smart Android TV",
-  "Double-Door Refrigerator",
-  "Laundry Washing Machine",
-  "Free Covered Parking",
-  "100% Inverter Backup",
-  "Passenger Elevator Lift",
-  "Water Softening Geyser",
-  "Alternate-Day Housekeeping",
-  "24/7 Security CCTV",
-];
+const ALL_CATALOG_AMENITY_NAMES = MASTER_AMENITY_CATALOG.map((item) => item.name);
+const CORE_AMENITY_NAMES = MASTER_AMENITY_CATALOG.filter((item) => item.isCore).map((item) => item.name);
 
-function mapAmenitiesPayload(names: string[]): Amenity[] {
-  return names.map((name) => {
-    const lower = name.toLowerCase();
-    let iconName: Amenity["iconName"] = "Wifi";
-    if (lower.includes("ac") || lower.includes("air")) iconName = "Flame";
-    else if (lower.includes("tv")) iconName = "Tv";
-    else if (lower.includes("kitchen")) iconName = "UtensilsCrossed";
-    else if (lower.includes("refrigerator") || lower.includes("fridge")) iconName = "Refrigerator";
-    else if (lower.includes("lift") || lower.includes("elevator")) iconName = "ArrowUpDown";
-    else if (lower.includes("water") || lower.includes("geyser") || lower.includes("laundry")) iconName = "Droplets";
-    else if (lower.includes("power") || lower.includes("inverter")) iconName = "Zap";
-
-    return {
-      name,
-      description: "Verified apartment inclusion",
-      iconName,
-    };
-  });
+function normalizeAmenitySelection(names: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of names) {
+    const clean = raw.trim();
+    if (!clean) continue;
+    const match = findCatalogAmenity(clean);
+    const resolved = match ? match.name : clean;
+    const key = resolved.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(resolved);
+  }
+  return result;
 }
 
 interface FlatEditState {
@@ -138,7 +128,9 @@ export default function AdminInventoryPage() {
   const [showAddModal, setShowAddModal] = React.useState(false);
   const [addFormError, setAddFormError] = React.useState<string | null>(null);
   const [newSlugTouched, setNewSlugTouched] = React.useState(false);
-  const [newUnitAmenities, setNewUnitAmenities] = React.useState<string[]>(MASTER_AMENITIES_OPTIONS.slice(0, 6));
+  const [newUnitAmenities, setNewUnitAmenities] = React.useState<string[]>(CORE_AMENITY_NAMES);
+  const [customEditAmenity, setCustomEditAmenity] = React.useState("");
+  const [customAddAmenity, setCustomAddAmenity] = React.useState("");
   const [newUnitForm, setNewUnitForm] = React.useState(createEmptyNewUnitForm);
 
   // Delete Confirm State
@@ -174,7 +166,8 @@ export default function AdminInventoryPage() {
     const activeBranches = branches.filter((b) => b.status === "active");
     const defaultBranch = activeBranches.length === 1 ? activeBranches[0].slug : "";
     setNewUnitForm({ ...createEmptyNewUnitForm(), branchSlug: defaultBranch });
-    setNewUnitAmenities(MASTER_AMENITIES_OPTIONS.slice(0, 6));
+    setNewUnitAmenities(CORE_AMENITY_NAMES);
+    setCustomAddAmenity("");
     setNewSlugTouched(false);
     setAddFormError(null);
     setShowAddModal(true);
@@ -207,9 +200,10 @@ export default function AdminInventoryPage() {
         areaSqFt: (room.specs as { areaSqFt?: string })?.areaSqFt || `${Number(room.category.replace("BHK", "")) * 450} sq.ft.`,
       },
       imageUrls: rawImages.join("\n"),
-      amenityNames: room.amenities?.map((a) => a.name) || MASTER_AMENITIES_OPTIONS.slice(0, 8),
+      amenityNames: room.amenities ? normalizeAmenitySelection(room.amenities.map((a) => a.name)) : CORE_AMENITY_NAMES,
       landmarks: (room.landmarks ?? []).map((lm) => ({ ...lm })),
     });
+    setCustomEditAmenity("");
     setActiveTab("pricing");
   };
 
@@ -266,7 +260,7 @@ export default function AdminInventoryPage() {
             kitchen: editModalRoom.specs.kitchen.trim(),
             areaSqFt: editModalRoom.specs.areaSqFt.trim(),
           },
-          amenities: mapAmenitiesPayload(editModalRoom.amenityNames),
+          amenities: buildAmenitiesPayload(editModalRoom.amenityNames),
           landmarks: editModalRoom.landmarks
             .filter((l) => l.name.trim())
             .map((l) => ({
@@ -341,7 +335,7 @@ export default function AdminInventoryPage() {
             kitchen: newUnitForm.kitchen.trim(),
             areaSqFt: newUnitForm.areaSqFt.trim(),
           },
-          amenities: mapAmenitiesPayload(newUnitAmenities),
+          amenities: buildAmenitiesPayload(newUnitAmenities),
         }),
       });
 
@@ -923,39 +917,158 @@ export default function AdminInventoryPage() {
 
               {activeTab === "amenities" && (
                 <div className="space-y-4">
-                  <p className="text-xs text-fg-muted">
-                    Choose the inclusions available in this residence.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-fg-muted">
+                      Only the amenities selected here appear on this flat&apos;s public page ({editModalRoom.amenityNames.length} selected).
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditModalRoom({
+                            ...editModalRoom,
+                            amenityNames: normalizeAmenitySelection([...editModalRoom.amenityNames, ...ALL_CATALOG_AMENITY_NAMES]),
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-line bg-ink text-[11px] font-medium text-fg-soft hover:text-gold hover:border-gold cursor-pointer"
+                      >
+                        Select all ({ALL_CATALOG_AMENITY_NAMES.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditModalRoom({
+                            ...editModalRoom,
+                            amenityNames: CORE_AMENITY_NAMES,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-line bg-ink text-[11px] font-medium text-fg-soft hover:text-gold hover:border-gold cursor-pointer"
+                      >
+                        Core ({CORE_AMENITY_NAMES.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditModalRoom({
+                            ...editModalRoom,
+                            amenityNames: [],
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-line bg-ink text-[11px] font-medium text-fg-muted hover:text-rose-400 hover:border-rose-400/50 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {MASTER_AMENITIES_OPTIONS.map((amenity) => {
-                      const isSelected = editModalRoom.amenityNames.includes(amenity);
+                  {/* Custom amenity input */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={80}
+                      placeholder="Add custom amenity (e.g. Private Balcony)"
+                      value={customEditAmenity}
+                      onChange={(e) => setCustomEditAmenity(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          const trimmed = customEditAmenity.trim();
+                          if (trimmed) {
+                            setEditModalRoom({
+                              ...editModalRoom,
+                              amenityNames: normalizeAmenitySelection([...editModalRoom.amenityNames, trimmed]),
+                            });
+                            setCustomEditAmenity("");
+                          }
+                        }
+                      }}
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const trimmed = customEditAmenity.trim();
+                        if (!trimmed) return;
+                        setEditModalRoom({
+                          ...editModalRoom,
+                          amenityNames: normalizeAmenitySelection([...editModalRoom.amenityNames, trimmed]),
+                        });
+                        setCustomEditAmenity("");
+                      }}
+                      className="shrink-0 inline-flex items-center gap-1 px-3 min-h-[34px] rounded-xl border border-line bg-ink text-xs font-semibold text-gold hover:border-gold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+
+                  {/* Custom amenities (anything outside the 31-item catalog) */}
+                  {editModalRoom.amenityNames.some((name) => !ALL_CATALOG_AMENITY_NAMES.includes(name)) && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">
+                        Custom Amenities
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {editModalRoom.amenityNames
+                          .filter((name) => !ALL_CATALOG_AMENITY_NAMES.includes(name))
+                          .map((customName) => (
+                            <button
+                              key={customName}
+                              type="button"
+                              onClick={() => toggleAmenity(customName)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/12 border border-gold text-xs text-fg cursor-pointer hover:bg-rose-500/10 hover:border-rose-400"
+                            >
+                              <span>{customName}</span>
+                              <X className="w-3 h-3 text-gold" />
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Categorized Master Catalog */}
+                  <div className="space-y-4">
+                    {AMENITY_CATALOG_CATEGORIES.map((category) => {
+                      const items = MASTER_AMENITY_CATALOG.filter((item) => item.category === category);
+                      if (items.length === 0) return null;
                       return (
-                        <button
-                          key={amenity}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => toggleAmenity(amenity)}
-                          className={cn(
-                            "p-3 rounded-xl border flex items-center justify-between text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-                            isSelected
-                              ? "bg-gold/12 border-gold text-fg"
-                              : "bg-ink border-line-soft text-fg-muted hover:border-gold/50"
-                          )}
-                        >
-                          <span className="font-medium text-xs">{amenity}</span>
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0",
-                              isSelected
-                                ? "bg-gradient-to-r from-gold to-gold-deep text-ink"
-                                : "border border-line text-transparent"
-                            )}
-                          >
-                            ✓
-                          </span>
-                        </button>
+                        <div key={category} className="space-y-2">
+                          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+                            {category}
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {items.map((amenity) => {
+                              const isSelected = editModalRoom.amenityNames.includes(amenity.name);
+                              return (
+                                <button
+                                  key={amenity.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() => toggleAmenity(amenity.name)}
+                                  className={cn(
+                                    "p-2.5 rounded-xl border flex items-center justify-between text-left cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                                    isSelected
+                                      ? "bg-gold/12 border-gold text-fg"
+                                      : "bg-ink border-line-soft text-fg-muted hover:border-gold/50"
+                                  )}
+                                >
+                                  <span className="font-medium text-xs">{amenity.name}</span>
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                      "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0",
+                                      isSelected
+                                        ? "bg-gradient-to-r from-gold to-gold-deep text-ink"
+                                        : "border border-line text-transparent"
+                                    )}
+                                  >
+                                    ✓
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -964,6 +1077,17 @@ export default function AdminInventoryPage() {
 
               {activeTab === "landmarks" && (
                 <div className="space-y-4">
+                  <div className="rounded-xl border border-gold/30 bg-gold/8 p-3 text-xs text-fg-soft flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      The live &ldquo;What&apos;s nearby?&rdquo; section &amp; map distances on flat pages are controlled per branch.
+                    </span>
+                    <Link
+                      href="/admin/branches"
+                      className="font-semibold text-gold hover:underline shrink-0"
+                    >
+                      Manage in Branches →
+                    </Link>
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-fg-muted">
                       Add nearby hospitals, landmarks, or transit hubs shown on the residence page.
@@ -1367,22 +1491,73 @@ export default function AdminInventoryPage() {
                     <input id="new-residence-area" type="text" maxLength={40} placeholder="e.g. 2200 sq.ft." value={newUnitForm.areaSqFt} onChange={(e) => setNewUnitForm({ ...newUnitForm, areaSqFt: e.target.value })} className={inputClass} />
                   </div>
                 </div>
-                <fieldset>
-                  <legend className="text-xs font-medium text-fg-soft mb-2">Included Amenities</legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {MASTER_AMENITIES_OPTIONS.map((amenity) => (
+                <fieldset className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <legend className="text-xs font-medium text-fg-soft">
+                      Included Amenities ({newUnitAmenities.length} selected)
+                    </legend>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNewUnitAmenities(
+                          newUnitAmenities.length === ALL_CATALOG_AMENITY_NAMES.length
+                            ? CORE_AMENITY_NAMES
+                            : ALL_CATALOG_AMENITY_NAMES
+                        )
+                      }
+                      className="text-[11px] font-medium text-gold hover:underline cursor-pointer"
+                    >
+                      {newUnitAmenities.length === ALL_CATALOG_AMENITY_NAMES.length ? "Reset to Core" : "Select All"}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={80}
+                      placeholder="Add custom amenity..."
+                      value={customAddAmenity}
+                      onChange={(e) => setCustomAddAmenity(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          const trimmed = customAddAmenity.trim();
+                          if (trimmed) {
+                            setNewUnitAmenities((current) => normalizeAmenitySelection([...current, trimmed]));
+                            setCustomAddAmenity("");
+                          }
+                        }
+                      }}
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const trimmed = customAddAmenity.trim();
+                        if (!trimmed) return;
+                        setNewUnitAmenities((current) => normalizeAmenitySelection([...current, trimmed]));
+                        setCustomAddAmenity("");
+                      }}
+                      className="shrink-0 px-3 min-h-[34px] rounded-xl border border-line bg-ink text-xs font-semibold text-gold hover:border-gold cursor-pointer"
+                    >
+                      Add
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {normalizeAmenitySelection([...ALL_CATALOG_AMENITY_NAMES, ...newUnitAmenities]).map((amenity) => (
                       <label key={amenity} className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                         <input
                           type="checkbox"
                           checked={newUnitAmenities.includes(amenity)}
                           onChange={(e) =>
                             setNewUnitAmenities((current) =>
-                              e.target.checked ? [...current, amenity] : current.filter((item) => item !== amenity)
+                              e.target.checked
+                                ? normalizeAmenitySelection([...current, amenity])
+                                : current.filter((item) => item !== amenity)
                             )
                           }
                           className="accent-gold cursor-pointer"
                         />
-                        {amenity}
+                        <span>{amenity}</span>
                       </label>
                     ))}
                   </div>

@@ -19,7 +19,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { RoomDetail } from "@/lib/mock-rooms";
-import { getBranchBySlug } from "@/lib/constants";
+import { getBranchBySlug, type Branch } from "@/lib/constants";
 import { RoomGallery } from "@/components/rooms/room-gallery";
 import { BookingSidebar } from "@/components/rooms/booking-sidebar";
 import { PurposeServices } from "@/components/rooms/purpose-services";
@@ -44,6 +44,7 @@ import {
 
 interface RoomDetailViewProps {
   room: RoomDetail | undefined;
+  branch?: Branch;
   requestedId: string;
 }
 
@@ -56,7 +57,7 @@ function cleanInventoryDescription(value: string): string {
     .replace(/100% inverter for lights and fans/gi, "inverter power backup");
 }
 
-export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewProps) {
+export function RoomDetailView({ room: rawRoom, branch: liveBranch, requestedId }: RoomDetailViewProps) {
   const pathname = usePathname();
   const currentLocale = getLocaleFromPath(pathname);
   const dict = getDictionary(currentLocale);
@@ -197,7 +198,12 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
     }
   }, [amenitiesModalOpen, policiesModalOpen]);
 
-  const branch = room?.branchSlug ? getBranchBySlug(room.branchSlug) : undefined;
+  const fallbackBranch = room?.branchSlug ? getBranchBySlug(room.branchSlug) : undefined;
+  const branch = liveBranch || fallbackBranch;
+  const branchCoordinates: [number, number] | null =
+    liveBranch?.latitude != null && liveBranch?.longitude != null
+      ? [liveBranch.latitude, liveBranch.longitude]
+      : null;
   const branchOverlay = isAr && branch?.slug ? ARABIC_BRANCH_OVERLAYS[branch.slug] : null;
   const branchName = branchOverlay?.badge || branch?.name || (isAr ? "حيدر أباد" : "Hyderabad");
   const branchAddress = branchOverlay?.address || branch?.address || "";
@@ -426,6 +432,8 @@ export function RoomDetailView({ room: rawRoom, requestedId }: RoomDetailViewPro
             <NearbyDistanceFinder
               branchSlug={room.branchSlug || "moghal-pura"}
               branchName={isAr ? branchName : branch?.name || "Hyderabad"}
+              branchCoordinates={branchCoordinates}
+              nearbyPlaces={liveBranch?.nearbyPlaces}
               googleMapsUrl={branch?.googleMapsUrl}
               isAr={isAr}
             />

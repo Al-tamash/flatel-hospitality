@@ -1,4 +1,5 @@
 import { RoomDetail, Amenity, RoomSpec } from "../mock-rooms";
+import { findCatalogAmenity } from "../amenities-catalog";
 import { Locale } from "./types";
 
 interface ArabicRoomContent {
@@ -109,6 +110,14 @@ export function getLocalizedRoom(room: RoomDetail, locale: Locale): RoomDetail {
         ...amenity,
         name: arAmenity.name,
         description: arAmenity.description || amenity.description,
+      };
+    }
+    const catalogMatch = findCatalogAmenity(amenity.name);
+    if (catalogMatch) {
+      return {
+        ...amenity,
+        name: catalogMatch.nameAr,
+        description: catalogMatch.detailAr || amenity.description,
       };
     }
     return amenity;

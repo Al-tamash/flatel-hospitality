@@ -56,6 +56,24 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
   const branchAddress = branchOverlay?.verifiedAddress || branchOverlay?.address || branch.address;
   const branchDescription = branchOverlay?.description || profile.description;
 
+  const branchAmenities = React.useMemo(() => {
+    const map = new Map<string, RoomDetail["amenities"][number]>();
+    for (const property of properties) {
+      for (const amenity of property.amenities || []) {
+        const key = amenity.name.trim().toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, amenity);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }, [properties]);
+
+  const branchCoordinates: [number, number] | null =
+    branch.latitude != null && branch.longitude != null
+      ? [branch.latitude, branch.longitude]
+      : profile.coordinates;
+
   // Selected flat state (defaults to first available property)
   const [selectedRoomSlug, setSelectedRoomSlug] = React.useState<string>(
     properties[0]?.slug || "3bhk"
@@ -760,6 +778,7 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
         <div className="container-page">
           <AmenitiesShowcase
             isAr={isAr}
+            roomAmenities={branchAmenities.length > 0 ? branchAmenities : undefined}
             title={
               isAr
                 ? "مجهزة بعناية فائقة لإقامة مريحة وممتعة"
@@ -782,6 +801,8 @@ export function BranchDetailView({ branch, properties }: BranchDetailViewProps) 
           <NearbyDistanceFinder
             branchSlug={branch.slug}
             branchName={isAr ? branchDisplayName : branch.name}
+            branchCoordinates={branchCoordinates}
+            nearbyPlaces={branch.nearbyPlaces}
             googleMapsUrl={branch.googleMapsUrl}
             isAr={isAr}
           />
